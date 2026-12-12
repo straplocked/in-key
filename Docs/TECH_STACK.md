@@ -8,7 +8,7 @@ Detailed reference for all libraries, algorithms, and technical decisions. Consu
 
 ## Libraries
 
-### JUCE 7.x
+### JUCE 8.x
 
 **What:** Cross-platform C++ framework for audio plugins and applications.
 
@@ -267,7 +267,7 @@ target_link_libraries(VocalEditor PRIVATE rubberband)
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| C++ Standard | C++17 | Required by JUCE 7 |
+| C++ Standard | C++17 | Required by JUCE 8 |
 | CMake | 3.22+ | For FetchContent and JUCE CMake API |
 | Xcode | 14+ | macOS builds |
 | Visual Studio | 2019+ | Windows builds |

@@ -30,7 +30,7 @@ option(BUILD_TESTS "Build unit tests" ON)
 # ============================================================
 include(FetchContent)
 
-# JUCE 7.0.12. A checkout at ThirdParty/JUCE (the documented manual setup) wins;
+# JUCE 8.0.18. A checkout at ThirdParty/JUCE (the documented manual setup) wins;
 # otherwise JUCE is fetched.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/JUCE/CMakeLists.txt")
     add_subdirectory(ThirdParty/JUCE)
@@ -38,7 +38,7 @@ else()
     FetchContent_Declare(
         JUCE
         GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-        GIT_TAG 7.0.12
+        GIT_TAG 8.0.18-security
         GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(JUCE)

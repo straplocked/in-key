@@ -53,7 +53,7 @@ git clone https://github.com/straplocked/in-key.git
 cd in-key
 
 # Clone dependencies into ThirdParty/
-git clone --depth 1 --branch 7.0.12 \
+git clone --depth 1 --branch 8.0.18-security \
   https://github.com/juce-framework/JUCE.git ThirdParty/JUCE
 git clone --depth 1 \
   https://github.com/breakfastquay/rubberband.git ThirdParty/rubberband
@@ -78,7 +78,7 @@ cmake --build build --target InKeyTests
 
 | Component | Technology | License |
 |-----------|-----------|---------|
-| Framework | [JUCE 7.0.12](https://github.com/juce-framework/JUCE) | GPL-3.0 |
+| Framework | [JUCE 8.0.18](https://github.com/juce-framework/JUCE) | AGPL-3.0 |
 | Pitch/Time Shifting | [Rubber Band Library](https://breakfastquay.com/rubberband/) | GPL-2.0 |
 | Pitch Detection | Standalone YIN implementation | — |
 | MFCC Extraction | Standalone (JUCE FFT) | — |

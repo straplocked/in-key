@@ -11,7 +11,7 @@ InKey is a Melodyne-style VST3 plugin for graphical vocal pitch correction and m
 ## Build Commands
 
 ```bash
-# JUCE 7.0.12 and Rubber Band v3.3.0 are fetched by CMake (FetchContent).
+# JUCE 8.0.18 and Rubber Band v3.3.0 are fetched by CMake (FetchContent).
 # An existing checkout at ThirdParty/JUCE is used instead of fetching, if present.
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
@@ -42,7 +42,7 @@ cmake -B build -DENABLE_ARA=ON
 
 ## Tech Stack
 
-- **JUCE 7.0.12** (GPL): Plugin wrapper, GUI, DSP utilities, threading primitives
+- **JUCE 8.0.18** (AGPL-3.0): Plugin wrapper, GUI, DSP utilities, threading primitives
 - **Rubber Band v3.3.0** (GPL): Pitch shifting, time stretching, formant preservation (offline mode with `study()` then `process()`)
 - **Standalone YIN**: Pitch detection (implemented in `Source/Analysis/PitchDetector.h/cpp`)
 - **Standalone MFCC**: Feature extraction using JUCE FFT (implemented in `Source/Alignment/MFCCExtractor.h/cpp`)

@@ -26,14 +26,14 @@ is why InKey can ship with it. As a consequence:
 Rubber Band is built from its single-file compilation unit
 (`single/RubberBandSingle.cpp`), using the built-in FFT and resampler (vDSP on Apple platforms).
 
-## JUCE 7.0.12
+## JUCE 8.0.18
 
 - **Website**: https://juce.com
-- **Source**: https://github.com/juce-framework/JUCE (tag `7.0.12`)
-- **License**: GNU General Public License v3.0, or a commercial JUCE license (some modules are ISC-licensed)
+- **Source**: https://github.com/juce-framework/JUCE (tag `8.0.18-security`)
+- **License**: GNU Affero General Public License v3.0, or a commercial JUCE license (some modules are ISC-licensed)
 - **Used for**: Audio plugin framework, DSP utilities, GUI
 
-JUCE is dual-licensed. InKey uses JUCE under the GPL-3.0. The `juce_audio_basics`,
+JUCE 8 is dual-licensed. InKey uses JUCE under the AGPL-3.0, which is compatible with InKey's GPL-3.0 license. The `juce_audio_basics`,
 `juce_audio_devices`, `juce_core` and `juce_events` modules are ISC-licensed.
 JUCE bundles the Steinberg VST3 SDK for the VST3 plugin format; see
 `modules/juce_audio_processors/format_types/VST3_SDK` in the JUCE source for its licensing terms.
