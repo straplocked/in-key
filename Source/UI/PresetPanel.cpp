@@ -183,14 +183,14 @@ void PresetPanel::showMenu()
     const bool isOwn = selected.isNotEmpty();
 
     juce::PopupMenu menu;
+    const juce::Component::SafePointer<PresetPanel> safe (this);
     const auto add = [&] (const juce::String& text, bool enabled, std::function<void (PresetPanel&)> action)
     {
-        menu.addItem (text, enabled, false,
-                      [safe = juce::Component::SafePointer<PresetPanel> (this), action = std::move (action)]()
-                      {
-                          if (safe != nullptr)
-                              action (*safe);
-                      });
+        menu.addItem (text, enabled, false, [safe, action = std::move (action)]
+        {
+            if (safe != nullptr)
+                action (*safe);
+        });
     };
 
     add ("Save as...", true, [] (PresetPanel& p) { p.saveAs(); });

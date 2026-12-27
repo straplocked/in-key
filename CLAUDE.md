@@ -19,7 +19,7 @@ cmake --build build --config Release
 # Run tests (builds InKeyTests as part of the default target)
 ctest --test-dir build -C Release --output-on-failure
 
-# Optional: ARA2 support (fetches the ARA SDK 2.2.0, or set -DARA_SDK_PATH=/path/to/ARA_SDK)
+# Optional: ARA2 support (fetches the ARA SDK 2.3.0, or set -DARA_SDK_PATH=/path/to/ARA_SDK)
 cmake -B build -DENABLE_ARA=ON
 ```
 
