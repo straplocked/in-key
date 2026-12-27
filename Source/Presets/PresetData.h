@@ -11,6 +11,13 @@ struct PresetData
 {
     juce::String name = "Default";
 
+    // Starters only: where to list it, and what it is for
+    juce::String category;
+    juce::String hint;
+
+    // Starters leave the key, scale, tempo and tuning of the song alone
+    bool includesSong = true;
+
     // Pitch detection
     float yinThreshold    = 0.15f;
     float minFrequency    = 80.0f;
@@ -37,5 +44,6 @@ struct PresetData
     float a4Reference = 440.0f;
 
     juce::ValueTree toValueTree() const;
+    // Values outside the range of their controls are limited
     static PresetData fromValueTree (const juce::ValueTree& tree);
 };

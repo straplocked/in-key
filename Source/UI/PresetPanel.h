@@ -8,6 +8,7 @@
 #include "../Presets/PresetManager.h"
 #include "../Presets/PresetData.h"
 
+// Preset list, Save, and a menu for everything else one does with presets
 class PresetPanel : public juce::Component
 {
 public:
@@ -17,18 +18,38 @@ public:
 
     void refreshPresetList();
 
-    std::function<PresetData()>            onGatherSettings;
-    std::function<void(const PresetData&)> onApplyPreset;
+    // Adds the presets in these files; says what came of it through onMessage
+    void importFiles (const juce::StringArray& paths);
+
+    std::function<PresetData()>               onGatherSettings;
+    std::function<void (const PresetData&)>   onApplyPreset;
+    std::function<void (const juce::String&)> onMessage;
 
 private:
-    void savePreset();
     void loadPreset();
+    void save();
+    void saveAs();
+    void showMenu();
+    void renamePreset();
     void deletePreset();
+    void chooseFilesToImport();
+    void chooseExportFile (const juce::StringArray& names, const juce::String& suggestedName);
+
+    void askForName (const juce::String& title, const juce::String& button, const juce::String& suggestion,
+                     std::function<void (const juce::String&)> done);
+    void confirm (const juce::String& title, const juce::String& text, const juce::String& button, std::function<void()> yes);
+    void saveUnder (const juce::String& name);
+    void select (const juce::String& name);
+    void report (const juce::String& text);
+
+    // The user's preset that is selected; empty if there is none or it is a starter
+    juce::String getSelectedUserPreset() const;
 
     PresetManager& presetManager;
     juce::ComboBox presetSelector;
     juce::TextButton saveButton;
-    juce::TextButton deleteButton;
+    juce::TextButton menuButton;
+    std::unique_ptr<juce::FileChooser> chooser;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetPanel)
 };

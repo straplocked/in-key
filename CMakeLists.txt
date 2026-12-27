@@ -21,7 +21,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(ENABLE_ARA "Build with ARA2 (Audio Random Access) support" OFF)
 set(ARA_SDK_PATH "" CACHE PATH
     "Local ARA SDK checkout (needs ARA_API and ARA_Library). Fetched automatically if empty.")
-set(ARA_SDK_TAG "releases/2.2.0" CACHE STRING "ARA SDK git tag fetched when ARA_SDK_PATH is empty")
+set(ARA_SDK_TAG "releases/2.3.0" CACHE STRING "ARA SDK git tag fetched when ARA_SDK_PATH is empty")
 
 option(BUILD_TESTS "Build unit tests" ON)
 
@@ -44,7 +44,7 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
-# ARA SDK 2.2.0 (optional)
+# ARA SDK 2.3.0 (optional)
 if(ENABLE_ARA)
     if(NOT ARA_SDK_PATH AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/ARA_SDK/ARA_API")
         set(ARA_SDK_PATH "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/ARA_SDK")
@@ -163,6 +163,7 @@ target_sources(InKey PRIVATE
     Source/Data/MidiExporter.cpp
     Source/Presets/PresetData.cpp
     Source/Presets/PresetManager.cpp
+    Source/Presets/FactoryPresets.cpp
     Source/UI/PresetPanel.cpp
 )
 
@@ -223,6 +224,7 @@ if(BUILD_TESTS)
         Tests/AudioEngineTests.cpp
         Tests/AudioCaptureTests.cpp
         Tests/EditActionsTests.cpp
+        Tests/PresetTests.cpp
         # Source files under test
         Source/Analysis/PitchDetector.cpp
         Source/Analysis/NoteSegmenter.cpp
@@ -233,6 +235,9 @@ if(BUILD_TESTS)
         Source/DSP/AudioEngine.cpp
         Source/Analysis/SibilantDetector.cpp
         Source/Analysis/VibratoAnalyzer.cpp
+        Source/Presets/PresetData.cpp
+        Source/Presets/PresetManager.cpp
+        Source/Presets/FactoryPresets.cpp
     )
 
     target_include_directories(InKeyTests PRIVATE

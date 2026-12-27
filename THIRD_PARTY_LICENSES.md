@@ -38,10 +38,10 @@ JUCE 8 is dual-licensed. InKey uses JUCE under the AGPL-3.0, which is compatible
 JUCE bundles the Steinberg VST3 SDK for the VST3 plugin format; see
 `modules/juce_audio_processors/format_types/VST3_SDK` in the JUCE source for its licensing terms.
 
-## ARA SDK 2.2.0 (optional)
+## ARA SDK 2.3.0 (optional)
 
 - **Website**: https://www.celemony.com/en/service1/about-celemony/technologies
-- **Source**: https://github.com/Celemony/ARA_SDK (tag `releases/2.2.0`)
+- **Source**: https://github.com/Celemony/ARA_SDK (tag `releases/2.3.0`)
 - **License**: Apache License 2.0
 - **Copyright**: Celemony Software GmbH
 - **Used for**: ARA2 (Audio Random Access) integration with compatible DAWs

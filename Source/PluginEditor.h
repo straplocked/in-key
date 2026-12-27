@@ -19,6 +19,7 @@
 #include "UI/PresetPanel.h"
 
 class InKeyEditor : public juce::AudioProcessorEditor,
+                    public juce::FileDragAndDropTarget,
                     private juce::Timer,
                     private PitchAnalyzer::Listener,
                     private PianoRollComponent::Listener
@@ -33,6 +34,10 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     bool keyPressed (const juce::KeyPress& key) override;
+
+    // Preset files dropped anywhere on the plugin are imported
+    bool isInterestedInFileDrag (const juce::StringArray& files) override { return PresetManager::canImport (files); }
+    void filesDropped (const juce::StringArray& files, int, int) override { presetPanel.importFiles (files); }
 
 private:
     void timerCallback() override;

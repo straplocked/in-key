@@ -347,6 +347,7 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
     // Preset panel
     presetPanel.onGatherSettings = [this]() { return gatherCurrentSettings(); };
     presetPanel.onApplyPreset = [this](const PresetData& preset) { applyPreset (preset); };
+    presetPanel.onMessage = [this](const juce::String& text) { statusLabel.setText (text, juce::dontSendNotification); };
     addChildComponent (presetPanel);
 
     // Try to read BPM from DAW transport
@@ -1268,6 +1269,7 @@ void InKeyEditor::applyPreset (const PresetData& preset)
 {
     // Pitch detection
     auto& pitchSettings = processorRef.getPitchDetectorSettings();
+    const auto before = gatherCurrentSettings();
     pitchSettings.threshold = preset.yinThreshold;
     pitchSettings.minFrequency = preset.minFrequency;
     pitchSettings.maxFrequency = preset.maxFrequency;
@@ -1278,27 +1280,39 @@ void InKeyEditor::applyPreset (const PresetData& preset)
     segSettings.minNoteDuration = preset.minNoteDuration;
     processorRef.getNoteSegmenter().setSettings (segSettings);
 
-    // Scale
-    scaleRootSelector.setSelectedId (preset.scaleRootNote + 1, juce::dontSendNotification);
-    scaleTypeSelector.setSelectedId (preset.scaleTypeId, juce::dontSendNotification);
-
-    // Custom scale degrees
-    for (int i = 0; i < 12; ++i)
-        customScaleButtons[i].setToggleState (preset.customScaleDegrees[i], juce::dontSendNotification);
-
     // Quantization
     quantizeStrengthSlider.setValue (static_cast<double> (preset.quantizeStrength), juce::dontSendNotification);
 
-    // Time quantization
-    bpmSlider.setValue (preset.bpm, juce::dontSendNotification);
-    subdivisionSelector.setSelectedId (preset.subdivisionId, juce::dontSendNotification);
+    if (preset.includesSong)
+    {
+        // Scale
+        scaleRootSelector.setSelectedId (preset.scaleRootNote + 1, juce::dontSendNotification);
+        scaleTypeSelector.setSelectedId (preset.scaleTypeId, juce::dontSendNotification);
 
-    // Tuning
-    tuningSlider.setValue (static_cast<double> (preset.a4Reference), juce::dontSendNotification);
-    processorRef.setA4Reference (preset.a4Reference);
+        // Custom scale degrees
+        for (int i = 0; i < 12; ++i)
+            customScaleButtons[i].setToggleState (preset.customScaleDegrees[i], juce::dontSendNotification);
+
+        // Time quantization
+        bpmSlider.setValue (preset.bpm, juce::dontSendNotification);
+        subdivisionSelector.setSelectedId (preset.subdivisionId, juce::dontSendNotification);
+
+        // Tuning
+        tuningSlider.setValue (static_cast<double> (preset.a4Reference), juce::dontSendNotification);
+        processorRef.setA4Reference (preset.a4Reference);
+    }
 
     // Update scale in piano roll
     pianoRollComponent.setCurrentScale (getCurrentScale());
+
+    const bool detectsDifferently = ! juce::approximatelyEqual (before.yinThreshold, preset.yinThreshold)
+                                    || ! juce::approximatelyEqual (before.minFrequency, preset.minFrequency)
+                                    || ! juce::approximatelyEqual (before.maxFrequency, preset.maxFrequency)
+                                    || ! juce::approximatelyEqual (before.confidenceThreshold, preset.confidenceThreshold)
+                                    || ! juce::approximatelyEqual (before.minNoteDuration, preset.minNoteDuration);
+    statusLabel.setText ((preset.hint.isNotEmpty() ? preset.hint : preset.name + " loaded.")
+                             + (detectsDifferently ? " Re-analyze to find the notes with it." : ""),
+                         juce::dontSendNotification);
 
     resized();
     repaint();

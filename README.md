@@ -28,6 +28,7 @@ segmented onto the piano roll with its vibrato contour.*
 - **Multi-select** with lasso, Shift/Cmd+click, and batch editing
 - **Fine pitch editing** — hold Shift for cent-level precision
 - **Numeric pitch input** — type note names (C4, Bb3) or relative shifts (+2st)
+- **Presets** — 20 starters for vocals, talk and comedy, and instruments; save and rename your own, export one or all to a single file, import by drag and drop
 - **Master tuning** reference (A4 = 415-465 Hz)
 - **Full undo/redo** for all edit operations
 - **Keyboard shortcuts** — Space (play/stop), R (capture), Q (quantize), T (time quantize), F (zoom-to-fit)
@@ -72,7 +73,7 @@ cmake --build build --target InKeyTests
 ./build/Tests/InKeyTests
 ```
 
-114 tests across 10 test suites.
+118 tests.
 
 ## Tech Stack
 
@@ -110,11 +111,12 @@ in-key/
 │   ├── DSP/                       # Audio engine (Rubber Band rendering)
 │   ├── Data/                      # Note, Take, PitchData, MIDI export
 │   ├── Alignment/                 # MFCC extraction, DTW alignment
+│   ├── Presets/                   # Factory presets, user presets, import and export
 │   ├── Editing/                   # Undo/redo actions, quantization engine
 │   └── UI/                        # Piano roll, properties panel,
 │                                  #   waveform, pitch curve, look-and-feel
 │
-├── Tests/                         # Catch2 unit tests (114 tests)
+├── Tests/                         # Catch2 unit tests (118 tests)
 │
 └── ThirdParty/                    # External libraries (not committed)
     ├── JUCE/

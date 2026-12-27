@@ -1,6 +1,10 @@
 name: Build & Test
 
-on: [push, pull_request]
+# A push to a branch with a pull request would otherwise build twice
+on:
+  push:
+    branches: [master]
+  pull_request:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
