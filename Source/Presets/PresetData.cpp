@@ -4,6 +4,12 @@
 
 #include "PresetData.h"
 
+static double limited (const juce::ValueTree& tree, const char* id, double low, double high, double fallback)
+{
+    const double value = tree.getProperty (id, fallback);
+    return value >= low && value <= high ? value : value < low ? low : value > high ? high : fallback;   // the last one: not a number
+}
+
 juce::ValueTree PresetData::toValueTree() const
 {
     juce::ValueTree tree ("InKeyPreset");
@@ -52,17 +58,17 @@ PresetData PresetData::fromValueTree (const juce::ValueTree& tree)
     data.name = tree.getProperty ("name", "Default").toString();
 
     // Pitch detection
-    data.yinThreshold = static_cast<float> ((double) tree.getProperty ("yinThreshold", 0.15));
-    data.minFrequency = static_cast<float> ((double) tree.getProperty ("minFrequency", 80.0));
-    data.maxFrequency = static_cast<float> ((double) tree.getProperty ("maxFrequency", 800.0));
+    data.yinThreshold = static_cast<float> (limited (tree, "yinThreshold", 0.05, 0.5, 0.15));
+    data.minFrequency = static_cast<float> (limited (tree, "minFrequency", 40.0, 200.0, 80.0));
+    data.maxFrequency = static_cast<float> (limited (tree, "maxFrequency", 400.0, 1200.0, 800.0));
 
     // Note segmentation
-    data.confidenceThreshold = static_cast<float> ((double) tree.getProperty ("confidenceThreshold", 0.3));
-    data.minNoteDuration = tree.getProperty ("minNoteDuration", 0.05);
+    data.confidenceThreshold = static_cast<float> (limited (tree, "confidenceThreshold", 0.1, 0.8, 0.3));
+    data.minNoteDuration = limited (tree, "minNoteDuration", 0.01, 0.2, 0.05);
 
     // Scale
-    data.scaleRootNote = tree.getProperty ("scaleRootNote", 0);
-    data.scaleTypeId = tree.getProperty ("scaleTypeId", 1);
+    data.scaleRootNote = static_cast<int> (limited (tree, "scaleRootNote", 0, 11, 0));
+    data.scaleTypeId = static_cast<int> (limited (tree, "scaleTypeId", 1, 9, 1));
 
     // Custom scale degrees
     auto customScale = tree.getChildWithName ("CustomScale");
@@ -73,14 +79,14 @@ PresetData PresetData::fromValueTree (const juce::ValueTree& tree)
     }
 
     // Quantization
-    data.quantizeStrength = static_cast<float> ((double) tree.getProperty ("quantizeStrength", 100.0));
+    data.quantizeStrength = static_cast<float> (limited (tree, "quantizeStrength", 0.0, 100.0, 100.0));
 
     // Time quantization
-    data.bpm = tree.getProperty ("bpm", 120.0);
-    data.subdivisionId = tree.getProperty ("subdivisionId", 3);
+    data.bpm = limited (tree, "bpm", 20.0, 300.0, 120.0);
+    data.subdivisionId = static_cast<int> (limited (tree, "subdivisionId", 1, 5, 3));
 
     // Tuning
-    data.a4Reference = static_cast<float> ((double) tree.getProperty ("a4Reference", 440.0));
+    data.a4Reference = static_cast<float> (limited (tree, "a4Reference", 415.0, 465.0, 440.0));
 
     return data;
 }

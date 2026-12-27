@@ -163,6 +163,7 @@ target_sources(InKey PRIVATE
     Source/Data/MidiExporter.cpp
     Source/Presets/PresetData.cpp
     Source/Presets/PresetManager.cpp
+    Source/Presets/FactoryPresets.cpp
     Source/UI/PresetPanel.cpp
 )
 
@@ -223,6 +224,7 @@ if(BUILD_TESTS)
         Tests/AudioEngineTests.cpp
         Tests/AudioCaptureTests.cpp
         Tests/EditActionsTests.cpp
+        Tests/PresetTests.cpp
         # Source files under test
         Source/Analysis/PitchDetector.cpp
         Source/Analysis/NoteSegmenter.cpp
@@ -233,6 +235,9 @@ if(BUILD_TESTS)
         Source/DSP/AudioEngine.cpp
         Source/Analysis/SibilantDetector.cpp
         Source/Analysis/VibratoAnalyzer.cpp
+        Source/Presets/PresetData.cpp
+        Source/Presets/PresetManager.cpp
+        Source/Presets/FactoryPresets.cpp
     )
 
     target_include_directories(InKeyTests PRIVATE
