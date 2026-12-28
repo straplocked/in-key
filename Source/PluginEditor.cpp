@@ -10,7 +10,7 @@
 #endif
 
 InKeyEditor::InKeyEditor (InKeyProcessor& p)
-    : AudioProcessorEditor (&p),
+    : pfs::ScaledEditor (p),
       processorRef (p),
       waveformComponent (p.getAudioCapture()),
       presetPanel (p.getPresetManager())
@@ -19,7 +19,6 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
 
     // Capture button
     captureButton.setButtonText ("Capture");
-    captureButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentCapture);
     captureButton.onClick = [this]()
     {
         auto state = processorRef.getState();
@@ -33,7 +32,6 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
             pianoRollComponent.clear();
             pitchCurveComponent.clear();
             pianoRollComponent.setVisible (false);
-            propertiesPanel.setVisible (false);
             waveformComponent.setVisible (true);
             pitchCurveComponent.setVisible (true);
             processorRef.startCapture();
@@ -43,11 +41,10 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
             processorRef.stopCapture();
         }
     };
-    addAndMakeVisible (captureButton);
+    content.addAndMakeVisible (captureButton);
 
     // Play button
     playButton.setButtonText ("Play");
-    playButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentPlay);
     playButton.onClick = [this]()
     {
         auto state = processorRef.getState();
@@ -60,7 +57,7 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
             processorRef.stopPlayback();
         }
     };
-    addChildComponent (playButton);
+    content.addAndMakeVisible (playButton);
 
     // Take selector
     takeSelector.onChange = [this]()
@@ -69,17 +66,14 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
         if (selectedIndex >= 0 && selectedIndex != processorRef.getActiveTakeIndex())
             switchToTake (selectedIndex);
     };
-    addChildComponent (takeSelector);
+    content.addAndMakeVisible (takeSelector);
 
     // Align button
     alignButton.setButtonText ("Align");
-    alignButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentAlign);
     alignButton.onClick = [this]() { performAlignment(); };
-    addChildComponent (alignButton);
+    content.addAndMakeVisible (alignButton);
 
     // Undo button
-    undoButton.setButtonText ("Undo");
-    undoButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentUndo);
     undoButton.onClick = [this]()
     {
         if (pianoRollComponent.canUndo())
@@ -90,11 +84,9 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
             notesChanged();
         }
     };
-    addChildComponent (undoButton);
+    content.addAndMakeVisible (undoButton);
 
     // Redo button
-    redoButton.setButtonText ("Redo");
-    redoButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentRedo);
     redoButton.onClick = [this]()
     {
         if (pianoRollComponent.canRedo())
@@ -105,11 +97,10 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
             notesChanged();
         }
     };
-    addChildComponent (redoButton);
+    content.addAndMakeVisible (redoButton);
 
     // Quantize button
     quantizeButton.setButtonText ("Quantize");
-    quantizeButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentQuantize);
     quantizeButton.onClick = [this]()
     {
         float strength = static_cast<float> (quantizeStrengthSlider.getValue()) / 100.0f;
@@ -118,11 +109,10 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
         pianoRollComponent.repaint();
         updatePropertiesFromSelection();
     };
-    addChildComponent (quantizeButton);
+    content.addAndMakeVisible (quantizeButton);
 
     // Correct Pitch button (intelligent, non-linear correction)
     correctPitchButton.setButtonText ("Correct");
-    correctPitchButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff5577cc));
     correctPitchButton.onClick = [this]()
     {
         float strength = static_cast<float> (quantizeStrengthSlider.getValue()) / 100.0f;
@@ -131,11 +121,10 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
         pianoRollComponent.repaint();
         updatePropertiesFromSelection();
     };
-    addChildComponent (correctPitchButton);
+    content.addAndMakeVisible (correctPitchButton);
 
     // Auto Level button
     levelButton.setButtonText ("Level");
-    levelButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff44aa66));
     levelButton.onClick = [this]()
     {
         int activeTake = processorRef.getActiveTakeIndex();
@@ -150,7 +139,7 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
         pianoRollComponent.repaint();
         updatePropertiesFromSelection();
     };
-    addChildComponent (levelButton);
+    content.addAndMakeVisible (levelButton);
 
     // Scale root selector (C, C#, D, ...)
     for (int i = 0; i < 12; ++i)
@@ -160,7 +149,7 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
     {
         pianoRollComponent.setCurrentScale (getCurrentScale());
     };
-    addChildComponent (scaleRootSelector);
+    content.addAndMakeVisible (scaleRootSelector);
 
     // Scale type selector
     scaleTypeSelector.addItem ("Chromatic", 1);
@@ -176,9 +165,9 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
     scaleTypeSelector.onChange = [this]()
     {
         pianoRollComponent.setCurrentScale (getCurrentScale());
-        resized(); // re-layout to show/hide custom scale buttons
+        layoutContent(); // shows or hides the notes of the custom scale
     };
-    addChildComponent (scaleTypeSelector);
+    content.addAndMakeVisible (scaleTypeSelector);
 
     // Custom scale toggle buttons (12 pitch classes)
     {
@@ -188,106 +177,77 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
             customScaleButtons[i].setButtonText (noteNames[i]);
             customScaleButtons[i].setClickingTogglesState (true);
             customScaleButtons[i].setToggleState (true, juce::dontSendNotification); // all on by default
-            customScaleButtons[i].setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff4488cc));
             customScaleButtons[i].onClick = [this]()
             {
                 pianoRollComponent.setCurrentScale (getCurrentScale());
             };
-            addChildComponent (customScaleButtons[i]);
+            content.addAndMakeVisible (customScaleButtons[i]);
         }
     }
 
     // Quantize strength slider (0-100%)
-    quantizeStrengthSlider.setRange (0.0, 100.0, 1.0);
-    quantizeStrengthSlider.setValue (100.0, juce::dontSendNotification);
-    quantizeStrengthSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    quantizeStrengthSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 35, 20);
-    quantizeStrengthSlider.setTextValueSuffix ("%");
-    quantizeStrengthSlider.setColour (juce::Slider::thumbColourId, InKeyColours::accentQuantize);
-    addChildComponent (quantizeStrengthSlider);
+    quantizeStrengthSlider.setup (content, "Strength", 0.0, 100.0, 1.0, 100.0, 0, "%");
 
     // Reset button
     resetButton.setButtonText ("Reset");
-    resetButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentReset);
     resetButton.onClick = [this]()
     {
         pianoRollComponent.resetAllEdits();
         pianoRollComponent.repaint();
         updatePropertiesFromSelection();
     };
-    addChildComponent (resetButton);
+    content.addAndMakeVisible (resetButton);
 
-    // A/B toggle button
-    abToggleButton.setButtonText ("A/B");
+    // A/B toggle button: hear the take without the edits
+    abToggleButton.setButtonText ("Bypass");
     abToggleButton.setClickingTogglesState (true);
-    abToggleButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff555566));
-    abToggleButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffcc8844));
+    abToggleButton.setColour (juce::TextButton::buttonOnColourId, InKeyColours::record.withAlpha (0.35f));
     abToggleButton.onClick = [this]()
     {
         processorRef.setBypassEdits (abToggleButton.getToggleState());
     };
-    addChildComponent (abToggleButton);
+    content.addAndMakeVisible (abToggleButton);
 
     // Detect Key button
     detectKeyButton.setButtonText ("Detect");
-    detectKeyButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff446688));
     detectKeyButton.onClick = [this]()
     {
         auto result = KeyDetector::detect (pianoRollComponent.getNotes());
         scaleRootSelector.setSelectedId (result.rootNote + 1, juce::sendNotification);
         scaleTypeSelector.setSelectedId (result.scaleTypeIndex + 1, juce::sendNotification);
     };
-    addChildComponent (detectKeyButton);
+    content.addAndMakeVisible (detectKeyButton);
 
     // Settings button (detection settings dialog)
-    settingsButton.setButtonText ("Settings");
-    settingsButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff666688));
-    settingsButton.onClick = [this]()
-    {
-        auto* dialog = new DetectionSettingsDialog (
-            processorRef.getPitchDetectorSettings(),
-            processorRef.getNoteSegmenter().getSettings());
-        dialog->onReanalyze = [this] (PitchDetector::Settings pitchSettings,
-                                        NoteSegmenter::Settings segSettings)
-        {
-            processorRef.getPitchDetectorSettings() = pitchSettings;
-            processorRef.getNoteSegmenter().setSettings (segSettings);
-            processorRef.reanalyzeActiveTake();
-        };
-
-        juce::DialogWindow::LaunchOptions options;
-        options.content.setOwned (dialog);
-        options.dialogTitle = "Detection Settings";
-        options.dialogBackgroundColour = juce::Colour (0xff2a2a3a);
-        options.escapeKeyTriggersCloseButton = true;
-        options.useNativeTitleBar = false;
-        options.resizable = false;
-        options.launchAsync();
-    };
-    addChildComponent (settingsButton);
+    settingsButton.setButtonText ("Detection");
+    settingsButton.onClick = [this]() { showDetectionSettings(); };
+    content.addAndMakeVisible (settingsButton);
 
     // Tuning (A4 reference) controls
-    tuningLabel.setText ("A4", juce::dontSendNotification);
-    tuningLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    tuningLabel.setFont (juce::Font (11.0f));
-    tuningLabel.setJustificationType (juce::Justification::centredRight);
-    addChildComponent (tuningLabel);
+    for (auto [label, text] : { std::pair (&keyLabel, "Key"), std::pair (&tuningLabel, "A4") })
+    {
+        label->setText (text, juce::dontSendNotification);
+        label->setFont (pfs::Fonts::getBody (11.0f));
+        label->setColour (juce::Label::textColourId, InKeyColours::textDim);
+        label->setJustificationType (juce::Justification::centredRight);
+        label->setBorderSize ({});
+        content.addAndMakeVisible (*label);
+    }
 
+    tuningSlider.setSliderStyle (juce::Slider::LinearBar);
     tuningSlider.setRange (415.0, 465.0, 0.1);
     tuningSlider.setValue (440.0, juce::dontSendNotification);
-    tuningSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    tuningSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 45, 20);
+    tuningSlider.setDoubleClickReturnValue (true, 440.0);
+    tuningSlider.setNumDecimalPlacesToDisplay (1);
     tuningSlider.setTextValueSuffix (" Hz");
-    tuningSlider.setColour (juce::Slider::thumbColourId, juce::Colour (0xff888888));
     tuningSlider.setTooltip ("A4 reference frequency (default 440 Hz)");
     tuningSlider.onValueChange = [this]() {
         processorRef.setA4Reference (static_cast<float> (tuningSlider.getValue()));
     };
-    addChildComponent (tuningSlider);
+    content.addAndMakeVisible (tuningSlider);
 
     // Time quantization controls
-    timeQuantizeButton.setButtonText ("Time Q");
-    timeQuantizeButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff7755aa));
+    timeQuantizeButton.setButtonText ("Snap Time");
     timeQuantizeButton.onClick = [this]()
     {
         double bpm = bpmSlider.getValue();
@@ -316,23 +276,11 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
         pianoRollComponent.repaint();
         updatePropertiesFromSelection();
     };
-    addChildComponent (timeQuantizeButton);
+    content.addAndMakeVisible (timeQuantizeButton);
 
-    // BPM label
-    bpmLabel.setText ("BPM", juce::dontSendNotification);
-    bpmLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    bpmLabel.setFont (juce::Font (11.0f));
-    bpmLabel.setJustificationType (juce::Justification::centredRight);
-    addChildComponent (bpmLabel);
-
-    // BPM slider
-    bpmSlider.setRange (20.0, 300.0, 0.1);
-    bpmSlider.setValue (120.0, juce::dontSendNotification);
-    bpmSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    bpmSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 45, 20);
-    bpmSlider.setColour (juce::Slider::thumbColourId, juce::Colour (0xff7755aa));
+    // BPM
+    bpmSlider.setup (content, "BPM", 20.0, 300.0, 0.1, 120.0, 1);
     bpmSlider.setTooltip ("Beats per minute for time quantization grid");
-    addChildComponent (bpmSlider);
 
     // Subdivision selector
     subdivisionSelector.addItem ("Whole", 1);
@@ -342,13 +290,13 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
     subdivisionSelector.addItem ("16th", 5);
     subdivisionSelector.setSelectedId (3, juce::dontSendNotification); // Default to quarter note
     subdivisionSelector.setTooltip ("Beat grid subdivision for time quantization");
-    addChildComponent (subdivisionSelector);
+    content.addAndMakeVisible (subdivisionSelector);
 
     // Preset panel
     presetPanel.onGatherSettings = [this]() { return gatherCurrentSettings(); };
     presetPanel.onApplyPreset = [this](const PresetData& preset) { applyPreset (preset); };
-    presetPanel.onMessage = [this](const juce::String& text) { statusLabel.setText (text, juce::dontSendNotification); };
-    addChildComponent (presetPanel);
+    presetPanel.onMessage = [this](const juce::String& text) { showMessage (text); };
+    content.addAndMakeVisible (presetPanel);
 
     // Try to read BPM from DAW transport
     if (auto* playHead = processorRef.getPlayHead())
@@ -361,8 +309,7 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
     }
 
     // MIDI Export button
-    exportMidiButton.setButtonText ("MIDI");
-    exportMidiButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff448866));
+    exportMidiButton.setButtonText ("Export MIDI");
     exportMidiButton.onClick = [this]()
     {
         auto chooser = std::make_shared<juce::FileChooser> (
@@ -378,30 +325,43 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
                 {
                     auto file = result.withFileExtension ("mid");
                     bool ok = MidiExporter::exportToFile (file, pianoRollComponent.getNotes());
-                    statusLabel.setText (ok ? "MIDI exported: " + file.getFileName()
-                                            : "MIDI export failed",
-                                          juce::dontSendNotification);
+                    showMessage (ok ? "MIDI exported: " + file.getFileName() : juce::String ("MIDI export failed"));
                 }
             });
     };
-    addChildComponent (exportMidiButton);
+    content.addAndMakeVisible (exportMidiButton);
 
     // Status label
-    statusLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    statusLabel.setFont (juce::Font (13.0f));
+    statusLabel.setFont (pfs::Fonts::getBody (11.0f));
+    statusLabel.setColour (juce::Label::textColourId, InKeyColours::textDim);
     statusLabel.setJustificationType (juce::Justification::centredLeft);
-    addAndMakeVisible (statusLabel);
+    content.addAndMakeVisible (statusLabel);
 
     // Waveform + pitch curve
-    addAndMakeVisible (waveformComponent);
-    addAndMakeVisible (pitchCurveComponent);
+    content.addAndMakeVisible (waveformComponent);
+    content.addAndMakeVisible (pitchCurveComponent);
 
     // Piano roll
-    addChildComponent (pianoRollComponent);
+    content.addChildComponent (pianoRollComponent);
     pianoRollComponent.addListener (this);
 
+    // Detection settings, on top of the piano roll
+    content.addChildComponent (detectionSettings);
+    detectionSettings.onReanalyze = [this] (PitchDetector::Settings pitchSettings, NoteSegmenter::Settings segSettings)
+    {
+        processorRef.getPitchDetectorSettings() = pitchSettings;
+        processorRef.getNoteSegmenter().setSettings (segSettings);
+        processorRef.reanalyzeActiveTake();
+    };
+
+    // Window and text size
+    viewButton.setButtonText ("View");
+    viewButton.setTooltip ("Size of the window, the text and the controls");
+    viewButton.onClick = [this]() { showViewMenu(); };
+    content.addAndMakeVisible (viewButton);
+
     // Properties panel
-    addChildComponent (propertiesPanel);
+    content.addAndMakeVisible (propertiesPanel);
     propertiesPanel.onPropertyChanged = [this] (int noteId, float pitchShift, float formantShift,
                                                  double timeOffset, double durationScale,
                                                  float gainDB, float vibratoDepthScale,
@@ -469,12 +429,6 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
         {
             pianoRollComponent.setData (activeTake->notes, activeTake->pitchCurve, activeTake->duration);
             pianoRollComponent.setVisible (true);
-            propertiesPanel.setVisible (true);
-            playButton.setVisible (true);
-            undoButton.setVisible (true);
-            redoButton.setVisible (true);
-            quantizeButton.setVisible (true);
-            resetButton.setVisible (true);
             waveformComponent.setVisible (false);
             pitchCurveComponent.setVisible (false);
 
@@ -499,10 +453,10 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
     undoButton.setTooltip ("Undo last edit (Cmd+Z)");
     redoButton.setTooltip ("Redo last edit (Cmd+Shift+Z)");
     quantizeButton.setTooltip ("Snap notes to scale (Q)");
-    correctPitchButton.setTooltip ("Intelligent pitch correction — far-off notes get more correction");
+    correctPitchButton.setTooltip ("Intelligent pitch correction: far-off notes get more correction");
     levelButton.setTooltip ("Auto-level note volumes to a uniform level");
     resetButton.setTooltip ("Reset all edits to original");
-    abToggleButton.setTooltip ("Toggle A/B comparison (B)");
+    abToggleButton.setTooltip ("Hear the original, without your edits (B)");
     alignButton.setTooltip ("Align active take to reference using DTW");
     detectKeyButton.setTooltip ("Auto-detect musical key");
     exportMidiButton.setTooltip ("Export notes as MIDI file");
@@ -512,9 +466,13 @@ InKeyEditor::InKeyEditor (InKeyProcessor& p)
     quantizeStrengthSlider.setTooltip ("Quantize strength (0-100%)");
     timeQuantizeButton.setTooltip ("Snap note start times to beat grid (T)");
 
+    // Controls made before they had a parent still have the default colours
+    sendLookAndFeelChange();
+    updateControls();
+
     setResizable (true, true);
-    setResizeLimits (700, 500, 1800, 1200);
-    setSize (900, 700);
+    setContentLimits (960, 540, 3840, 2160);
+    setContentSize (1060, 700);
     startTimer (50);
 }
 
@@ -536,126 +494,199 @@ InKeyEditor::~InKeyEditor()
         processorRef.saveActiveTakeNotes (pianoRollComponent.getNotes());
 }
 
-void InKeyEditor::paint (juce::Graphics& g)
+void InKeyEditor::paintContent (juce::Graphics& g)
 {
-    // Background gradient
-    juce::ColourGradient bgGradient (
-        InKeyColours::backgroundTop,    0.0f, 0.0f,
-        InKeyColours::backgroundBottom, 0.0f, static_cast<float> (getHeight()),
-        false);
-    g.setGradientFill (bgGradient);
-    g.fillAll();
+    g.fillAll (InKeyColours::background);
 
-    // Glass toolbar panel
-    auto topBar = getLocalBounds().removeFromTop (50).toFloat();
-    InKeyLookAndFeel::drawGlassPanel (g, topBar, 0.0f, true);
+    InKeyLookAndFeel::drawBar (g, headerArea.toFloat());
+    InKeyLookAndFeel::drawBar (g, toolbarArea.toFloat());
+    InKeyLookAndFeel::drawGroup (g, tuneArea.toFloat(), "TUNE");
+    InKeyLookAndFeel::drawGroup (g, timeArea.toFloat(), "TIME");
 
-    // Glass scale bar (second row)
-    if (scaleRootSelector.isVisible())
-    {
-        auto scaleBar = getLocalBounds().toFloat();
-        scaleBar.removeFromTop (50.0f);
-        scaleBar = scaleBar.removeFromTop (32.0f);
-        InKeyLookAndFeel::drawGlassPanel (g, scaleBar, 0.0f, false);
-    }
-
-    // Glass properties panel
-    if (propertiesPanel.isVisible())
-    {
-        auto bottomBar = getLocalBounds().removeFromBottom (44).toFloat();
-        InKeyLookAndFeel::drawGlassPanel (g, bottomBar, 0.0f, true);
-    }
-
-    // Title
-    g.setColour (InKeyColours::textPrimary);
-    g.setFont (juce::Font (28.0f).boldened());
-    g.drawText ("InKey", 20, 10, 200, 40, juce::Justification::centredLeft);
-
-    g.setColour (InKeyColours::textDim);
-    g.setFont (juce::Font (13.0f));
-    g.drawText ("Vocal Pitch Editor", 90, 18, 200, 24, juce::Justification::centredLeft);
+    const auto title = headerArea.withTrimmedLeft (14).withWidth (120);
+    g.setFont (pfs::Fonts::getTitle (19.0f));
+    g.setColour (juce::Colour (0x40000000));
+    g.drawText ("IN KEY", title.translated (1, 1), juce::Justification::centredLeft);
+    g.setColour (InKeyColours::textBright);
+    g.drawText ("IN KEY", title, juce::Justification::centredLeft);
 }
 
-void InKeyEditor::resized()
+void InKeyEditor::layoutContent()
 {
-    auto area = getLocalBounds();
+    auto area = content.getLocalBounds();
+    const auto centred = [] (juce::Rectangle<int> r) { return r.withSizeKeepingCentre (r.getWidth(), 24); };
 
-    // Top bar row 1: main controls
-    auto topBar = area.removeFromTop (50);
-    topBar.removeFromLeft (260);
-    captureButton.setBounds (topBar.removeFromLeft (110).reduced (10, 10));
-    playButton.setBounds (topBar.removeFromLeft (90).reduced (10, 10));
+    // === Header: name, undo, presets, bypass, view ===
+    headerArea = area.removeFromTop (40);
+    auto header = headerArea.reduced (8, 0);
+    presetPanel.setBounds (centred (header.withSizeKeepingCentre (340, header.getHeight())));
+    viewButton.setBounds (centred (header.removeFromRight (48)));
+    header.removeFromRight (4);
+    abToggleButton.setBounds (centred (header.removeFromRight (62)));
+    header.removeFromLeft (124);
+    undoButton.setBounds (centred (header.removeFromLeft (36)));
+    header.removeFromLeft (4);
+    redoButton.setBounds (centred (header.removeFromLeft (36)));
 
-    topBar.removeFromLeft (8);
-    takeSelector.setBounds (topBar.removeFromLeft (120).reduced (10, 10));
-    alignButton.setBounds (topBar.removeFromLeft (80).reduced (10, 10));
+    // === Toolbar: recording and takes on the left, key and tuning on the right ===
+    toolbarArea = area.removeFromTop (36);
+    auto toolbar = toolbarArea.reduced (8, 0);
+    captureButton.setBounds (centred (toolbar.removeFromLeft (92)));
+    toolbar.removeFromLeft (4);
+    playButton.setBounds (centred (toolbar.removeFromLeft (72)));
+    toolbar.removeFromLeft (12);
+    takeSelector.setBounds (centred (toolbar.removeFromLeft (112)));
+    toolbar.removeFromLeft (4);
+    alignButton.setBounds (centred (toolbar.removeFromLeft (60)));
 
-    topBar.removeFromLeft (8);
-    undoButton.setBounds (topBar.removeFromLeft (70).reduced (10, 10));
-    redoButton.setBounds (topBar.removeFromLeft (70).reduced (10, 10));
-    quantizeButton.setBounds (topBar.removeFromLeft (90).reduced (10, 10));
-    correctPitchButton.setBounds (topBar.removeFromLeft (80).reduced (10, 10));
-    levelButton.setBounds (topBar.removeFromLeft (70).reduced (10, 10));
-    resetButton.setBounds (topBar.removeFromLeft (80).reduced (10, 10));
-    abToggleButton.setBounds (topBar.removeFromLeft (55).reduced (10, 10));
-    exportMidiButton.setBounds (topBar.removeFromLeft (60).reduced (10, 10));
+    tuningSlider.setBounds (centred (toolbar.removeFromRight (84)));
+    toolbar.removeFromRight (6);
+    tuningLabel.setBounds (centred (toolbar.removeFromRight (22)));
+    toolbar.removeFromRight (12);
+    detectKeyButton.setBounds (centred (toolbar.removeFromRight (64)));
+    toolbar.removeFromRight (4);
+    scaleTypeSelector.setBounds (centred (toolbar.removeFromRight (136)));
+    toolbar.removeFromRight (4);
+    scaleRootSelector.setBounds (centred (toolbar.removeFromRight (56)));
+    toolbar.removeFromRight (6);
+    keyLabel.setBounds (centred (toolbar.removeFromRight (30)));
 
-    statusLabel.setBounds (topBar.reduced (10, 0));
-
-    // Top bar row 2: scale/quantize controls (only visible in EDITING with piano roll)
-    auto scaleBar = area.removeFromTop (32);
-    presetPanel.setBounds (scaleBar.removeFromLeft (200).reduced (4, 4));
-    scaleBar.removeFromLeft (4);
-    scaleRootSelector.setBounds (scaleBar.removeFromLeft (65).reduced (4, 4));
-    scaleTypeSelector.setBounds (scaleBar.removeFromLeft (120).reduced (4, 4));
-    scaleBar.removeFromLeft (8);
-    quantizeStrengthSlider.setBounds (scaleBar.removeFromLeft (150).reduced (4, 4));
-    scaleBar.removeFromLeft (4);
-    detectKeyButton.setBounds (scaleBar.removeFromLeft (65).reduced (4, 4));
-    settingsButton.setBounds (scaleBar.removeFromLeft (75).reduced (4, 4));
-    scaleBar.removeFromLeft (8);
-    tuningLabel.setBounds (scaleBar.removeFromLeft (22).reduced (4, 4));
-    tuningSlider.setBounds (scaleBar.removeFromLeft (130).reduced (4, 4));
-    scaleBar.removeFromLeft (8);
-    timeQuantizeButton.setBounds (scaleBar.removeFromLeft (65).reduced (4, 4));
-    bpmLabel.setBounds (scaleBar.removeFromLeft (28).reduced (4, 4));
-    bpmSlider.setBounds (scaleBar.removeFromLeft (120).reduced (4, 4));
-    subdivisionSelector.setBounds (scaleBar.removeFromLeft (80).reduced (4, 4));
-
-    // Optional row 3: custom scale note toggles (only when "Custom" is selected)
-    bool isCustomScale = (scaleTypeSelector.getSelectedId() == 9);
-    if (isCustomScale && showPianoRoll)
+    // The notes of a custom scale, in a row below
+    const bool isCustomScale = scaleTypeSelector.getSelectedId() == 9;
+    if (isCustomScale)
     {
-        auto customRow = area.removeFromTop (28);
-        customRow.removeFromLeft (260);
-        for (int i = 0; i < 12; ++i)
-        {
-            int btnWidth = (i == 1 || i == 3 || i == 6 || i == 8 || i == 10) ? 28 : 24; // sharps slightly wider
-            customScaleButtons[i].setBounds (customRow.removeFromLeft (btnWidth).reduced (1, 2));
-        }
+        auto row = area.removeFromTop (30).reduced (8, 3);
+        toolbarArea.setBottom (area.getY());
+        row = row.removeFromRight (12 * 36);
+        for (auto& button : customScaleButtons)
+            button.setBounds (row.removeFromLeft (36).reduced (2, 0));
     }
+    for (auto& button : customScaleButtons)
+        button.setVisible (isCustomScale);
+
+    // === Footer: status and what is needed less often; the corner is for resizing ===
+    footerArea = area.removeFromBottom (30);
+    auto footer = footerArea.reduced (8, 3).withTrimmedRight (12);
+    exportMidiButton.setBounds (footer.removeFromRight (88));
+    footer.removeFromRight (4);
+    settingsButton.setBounds (footer.removeFromRight (78));
+    footer.removeFromRight (8);
+    statusLabel.setBounds (footer);
+
+    // === Controls: the selected note, tuning all notes, timing of all notes ===
+    auto controls = area.removeFromBottom (124).withTrimmedTop (6).reduced (6, 0);
+    timeArea = controls.removeFromRight (160);
+    controls.removeFromRight (6);
+    tuneArea = controls.removeFromRight (224);
+    controls.removeFromRight (6);
+    propertiesPanel.setBounds (controls);
+
+    auto tune = tuneArea.reduced (8, 5);
+    quantizeStrengthSlider.place (tune.removeFromRight (66));
+    tune.removeFromRight (6);
+    tune.removeFromTop (InKeyLookAndFeel::kGroupTitleHeight + 6);
+    const int column = (tune.getWidth() - 4) / 2;
+    auto row = tune.removeFromTop (26);
+    quantizeButton.setBounds (row.removeFromLeft (column));
+    correctPitchButton.setBounds (row.removeFromRight (column));
+    tune.removeFromTop (6);
+    row = tune.removeFromTop (26);
+    levelButton.setBounds (row.removeFromLeft (column));
+    resetButton.setBounds (row.removeFromRight (column));
+
+    auto time = timeArea.reduced (8, 5);
+    bpmSlider.place (time.removeFromRight (62));
+    time.removeFromRight (6);
+    time.removeFromTop (InKeyLookAndFeel::kGroupTitleHeight + 6);
+    subdivisionSelector.setBounds (time.removeFromTop (26));
+    time.removeFromTop (6);
+    timeQuantizeButton.setBounds (time.removeFromTop (26));
+
+    // === Display ===
+    waveformComponent.setBounds (area);
+    pitchCurveComponent.setBounds (area);
+    pianoRollComponent.setBounds (area);
+    detectionSettings.setBounds (area.withSizeKeepingCentre (DetectionSettingsDialog::kWidth, DetectionSettingsDialog::kHeight));
+
+    content.repaint();
+}
+
+void InKeyEditor::showViewMenu()
+{
+    juce::PopupMenu menu;
+    menu.setLookAndFeel (&getLookAndFeel());
+    addViewItems (menu, { { "Small", 960, 600 }, { "Medium", 1060, 700 }, { "Large", 1440, 900 } });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&viewButton).withDeletionCheck (*this));
+}
+
+void InKeyEditor::showDetectionSettings()
+{
+    if (detectionSettings.isVisible())
+        detectionSettings.setVisible (false);
     else
-    {
-        for (int i = 0; i < 12; ++i)
-            customScaleButtons[i].setBounds (0, 0, 0, 0);
-    }
+        detectionSettings.open (processorRef.getPitchDetectorSettings(), processorRef.getNoteSegmenter().getSettings());
+}
 
-    // Properties panel at bottom
-    static constexpr int propertiesHeight = 44;
-    auto propertiesArea = area.removeFromBottom (propertiesHeight);
-    propertiesPanel.setBounds (propertiesArea);
+void InKeyEditor::showMessage (const juce::String& text)
+{
+    statusLabel.setText (text, juce::dontSendNotification);
+    messageEnd = juce::Time::getMillisecondCounter() + 5000;
+}
 
-    // Display area
-    area.removeFromTop (2);
-    auto displayArea = area.reduced (10, 4);
+void InKeyEditor::updateControls()
+{
+#if JucePlugin_Enable_ARA
+    const bool ara = processorRef.isInARAMode();
+#else
+    const bool ara = false;
+#endif
+    const auto state = processorRef.getState();
+    const bool playing = state == PluginState::PLAYING;
+    const bool recording = state == PluginState::CAPTURING;
+    const bool editing = showPianoRoll && (ara || state == PluginState::EDITING);
+    // Notes can be changed while they play. Clicking a note plays it, so
+    // dimming all of this then would flicker.
+    const bool notesEditable = editing || (showPianoRoll && playing);
 
-    waveformComponent.setBounds (displayArea);
-    pitchCurveComponent.setBounds (displayArea);
-    pianoRollComponent.setBounds (displayArea);
+    captureButton.setButtonText (recording ? "Stop" : processorRef.getNumTakes() > 0 ? "New Take" : "Capture");
+    InKeyLookAndFeel::setIcon (captureButton, recording ? InKeyLookAndFeel::Icon::stop : InKeyLookAndFeel::Icon::record);
+    captureButton.setEnabled (state == PluginState::IDLE || state == PluginState::EDITING || recording);
+
+    playButton.setButtonText (playing ? "Stop" : "Play");
+    InKeyLookAndFeel::setIcon (playButton, playing ? InKeyLookAndFeel::Icon::stop : InKeyLookAndFeel::Icon::play);
+    playButton.setEnabled (editing || playing);
+
+    undoButton.setEnabled (notesEditable && pianoRollComponent.canUndo());
+    redoButton.setEnabled (notesEditable && pianoRollComponent.canRedo());
+
+    const bool severalTakes = processorRef.getNumTakes() > 1;
+    takeSelector.setVisible (severalTakes);
+    takeSelector.setEnabled (editing);
+    alignButton.setVisible (severalTakes);
+    alignButton.setEnabled (editing && processorRef.getActiveTakeIndex() != processorRef.getReferenceTakeIndex());
+
+    for (juce::Component* c : std::initializer_list<juce::Component*> {
+             &abToggleButton, &presetPanel, &scaleRootSelector, &scaleTypeSelector, &detectKeyButton, &tuningSlider,
+             &quantizeStrengthSlider, &quantizeButton, &correctPitchButton, &levelButton, &resetButton,
+             &bpmSlider, &subdivisionSelector, &timeQuantizeButton, &exportMidiButton, &propertiesPanel })
+        c->setEnabled (notesEditable);
+    settingsButton.setEnabled (editing);
+    for (auto& button : customScaleButtons)
+        button.setEnabled (notesEditable);
+
+    if (! notesEditable)
+        detectionSettings.setVisible (false);
 }
 
 void InKeyEditor::timerCallback()
 {
+    updateControls();
+    const auto showStatus = [this] (const juce::String& text)
+    {
+        if (juce::Time::getMillisecondCounter() >= messageEnd)
+            statusLabel.setText (text, juce::dontSendNotification);
+    };
+
 #if JucePlugin_Enable_ARA
     if (processorRef.isInARAMode())
     {
@@ -681,84 +712,16 @@ void InKeyEditor::timerCallback()
 
     if (state == PluginState::CAPTURING)
     {
-        captureButton.setButtonText ("Stop");
-        captureButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentCapture.brighter (0.2f));
-        captureButton.setEnabled (true);
-        playButton.setVisible (false);
-        takeSelector.setVisible (false);
-        alignButton.setVisible (false);
-        undoButton.setVisible (false);
-        redoButton.setVisible (false);
-        quantizeButton.setVisible (false);
-        correctPitchButton.setVisible (false);
-        levelButton.setVisible (false);
-        resetButton.setVisible (false);
-        abToggleButton.setVisible (false);
-        detectKeyButton.setVisible (false);
-        exportMidiButton.setVisible (false);
-        settingsButton.setVisible (false);
-        propertiesPanel.setVisible (false);
-        scaleRootSelector.setVisible (false);
-        scaleTypeSelector.setVisible (false);
-        quantizeStrengthSlider.setVisible (false);
-        tuningLabel.setVisible (false);
-        tuningSlider.setVisible (false);
-        timeQuantizeButton.setVisible (false);
-        bpmLabel.setVisible (false);
-        bpmSlider.setVisible (false);
-        subdivisionSelector.setVisible (false);
-        presetPanel.setVisible (false);
-        for (auto& btn : customScaleButtons) btn.setVisible (false);
-
         auto duration = processorRef.getAudioCapture().getCapturedDurationSeconds();
-        statusLabel.setText ("Recording... " + juce::String (duration, 1) + "s",
-                             juce::dontSendNotification);
+        showStatus ("Recording... " + juce::String (duration, 1) + "s");
     }
     else if (state == PluginState::ANALYZING)
     {
-        captureButton.setButtonText ("Capture");
-        captureButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentCapture);
-        captureButton.setEnabled (false);
-        playButton.setVisible (false);
-
         auto progress = processorRef.getPitchAnalyzer().getProgress();
-        statusLabel.setText ("Analyzing... " + juce::String (static_cast<int> (progress * 100.0f)) + "%",
-                             juce::dontSendNotification);
+        showStatus ("Analyzing... " + juce::String (static_cast<int> (progress * 100.0f)) + "%");
     }
     else if (state == PluginState::EDITING)
     {
-        captureButton.setButtonText (processorRef.getNumTakes() > 0 ? "New Take" : "Capture");
-        captureButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentCapture);
-        captureButton.setEnabled (true);
-
-        playButton.setButtonText ("Play");
-        playButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentPlay);
-        playButton.setVisible (showPianoRoll);
-        undoButton.setVisible (showPianoRoll);
-        redoButton.setVisible (showPianoRoll);
-        quantizeButton.setVisible (showPianoRoll);
-        correctPitchButton.setVisible (showPianoRoll);
-        levelButton.setVisible (showPianoRoll);
-        resetButton.setVisible (showPianoRoll);
-        abToggleButton.setVisible (showPianoRoll);
-        detectKeyButton.setVisible (showPianoRoll);
-        exportMidiButton.setVisible (showPianoRoll);
-        settingsButton.setVisible (showPianoRoll);
-        propertiesPanel.setVisible (showPianoRoll);
-        scaleRootSelector.setVisible (showPianoRoll);
-        scaleTypeSelector.setVisible (showPianoRoll);
-        quantizeStrengthSlider.setVisible (showPianoRoll);
-        tuningLabel.setVisible (showPianoRoll);
-        tuningSlider.setVisible (showPianoRoll);
-        timeQuantizeButton.setVisible (showPianoRoll);
-        bpmLabel.setVisible (showPianoRoll);
-        bpmSlider.setVisible (showPianoRoll);
-        subdivisionSelector.setVisible (showPianoRoll);
-        presetPanel.setVisible (showPianoRoll);
-        {
-            bool customVis = showPianoRoll && (scaleTypeSelector.getSelectedId() == 9);
-            for (auto& btn : customScaleButtons) btn.setVisible (customVis);
-        }
 
         // Try to update BPM from DAW transport if still at default
         if (showPianoRoll)
@@ -775,12 +738,6 @@ void InKeyEditor::timerCallback()
                 }
             }
         }
-
-        // Show take selector and align button when there are 2+ takes
-        bool multiTake = processorRef.getNumTakes() > 1;
-        takeSelector.setVisible (showPianoRoll && multiTake);
-        alignButton.setVisible (showPianoRoll && multiTake
-                                 && processorRef.getActiveTakeIndex() != processorRef.getReferenceTakeIndex());
 
         // Show playhead if DAW transport is playing through our region
         if (processorRef.dawIsPlaying.load())
@@ -799,14 +756,14 @@ void InKeyEditor::timerCallback()
 
         juce::String info;
         if (totalTakes > 1)
-            info = "Take " + juce::String (takeNum) + "/" + juce::String (totalTakes) + " — ";
+            info = "Take " + juce::String (takeNum) + "/" + juce::String (totalTakes) + ", ";
 
         auto& activeTakes = processorRef.getTakes();
         if (processorRef.getActiveTakeIndex() >= 0
             && processorRef.getActiveTakeIndex() < static_cast<int> (activeTakes.size()))
         {
             auto duration = activeTakes[static_cast<size_t> (processorRef.getActiveTakeIndex())].duration;
-            info += juce::String (duration, 1) + "s — ";
+            info += juce::String (duration, 1) + "s, ";
         }
 
         info += juce::String (numNotes) + " notes";
@@ -846,75 +803,18 @@ void InKeyEditor::timerCallback()
             }
         }
 
-        statusLabel.setText (info, juce::dontSendNotification);
+        showStatus (info);
     }
     else if (state == PluginState::PLAYING)
     {
-        captureButton.setEnabled (false);
-        playButton.setButtonText ("Stop");
-        playButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentCapture);
-        playButton.setVisible (true);
-        undoButton.setVisible (false);
-        redoButton.setVisible (false);
-        quantizeButton.setVisible (false);
-        correctPitchButton.setVisible (false);
-        levelButton.setVisible (false);
-        resetButton.setVisible (false);
-        abToggleButton.setVisible (false);
-        detectKeyButton.setVisible (false);
-        exportMidiButton.setVisible (false);
-        settingsButton.setVisible (false);
-        alignButton.setVisible (false);
-        scaleRootSelector.setVisible (false);
-        scaleTypeSelector.setVisible (false);
-        quantizeStrengthSlider.setVisible (false);
-        tuningLabel.setVisible (false);
-        tuningSlider.setVisible (false);
-        timeQuantizeButton.setVisible (false);
-        bpmLabel.setVisible (false);
-        bpmSlider.setVisible (false);
-        subdivisionSelector.setVisible (false);
-        presetPanel.setVisible (false);
-        for (auto& btn : customScaleButtons) btn.setVisible (false);
-
         double pos = processorRef.getAudioEngine().getPlaybackPosition();
         pianoRollComponent.setPlayheadPosition (pos);
 
-        statusLabel.setText ("Playing... " + juce::String (pos, 1) + "s",
-                             juce::dontSendNotification);
+        showStatus ("Playing... " + juce::String (pos, 1) + "s");
     }
     else
     {
-        captureButton.setButtonText ("Capture");
-        captureButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentCapture);
-        captureButton.setEnabled (true);
-        playButton.setVisible (false);
-        takeSelector.setVisible (false);
-        alignButton.setVisible (false);
-        undoButton.setVisible (false);
-        redoButton.setVisible (false);
-        quantizeButton.setVisible (false);
-        correctPitchButton.setVisible (false);
-        levelButton.setVisible (false);
-        resetButton.setVisible (false);
-        abToggleButton.setVisible (false);
-        detectKeyButton.setVisible (false);
-        exportMidiButton.setVisible (false);
-        settingsButton.setVisible (false);
-        propertiesPanel.setVisible (false);
-        scaleRootSelector.setVisible (false);
-        scaleTypeSelector.setVisible (false);
-        quantizeStrengthSlider.setVisible (false);
-        tuningLabel.setVisible (false);
-        tuningSlider.setVisible (false);
-        timeQuantizeButton.setVisible (false);
-        bpmLabel.setVisible (false);
-        bpmSlider.setVisible (false);
-        subdivisionSelector.setVisible (false);
-        presetPanel.setVisible (false);
-        for (auto& btn : customScaleButtons) btn.setVisible (false);
-
-        statusLabel.setText ("Ready — press Capture to record", juce::dontSendNotification);
+        showStatus ("Ready. Press Capture to record.");
     }
 }
 
@@ -930,16 +830,11 @@ void InKeyEditor::analysisComplete()
     }
 
     pianoRollComponent.setVisible (true);
-    propertiesPanel.setVisible (true);
-    playButton.setVisible (true);
-    undoButton.setVisible (true);
-    redoButton.setVisible (true);
-    quantizeButton.setVisible (true);
-    resetButton.setVisible (true);
     waveformComponent.setVisible (false);
     pitchCurveComponent.setVisible (false);
 
     updateTakeSelector();
+    updateControls();
 }
 
 void InKeyEditor::analysisProgress (float /*progress*/)
@@ -962,33 +857,12 @@ void InKeyEditor::araAnalysisComplete (juce::ARAAudioSource* source)
     double duration = static_cast<double> (analysis->numSamples) / analysis->sampleRate;
     pianoRollComponent.setData (analysis->notes, analysis->pitchCurve, duration);
     pianoRollComponent.setVisible (true);
-    propertiesPanel.setVisible (true);
-    playButton.setVisible (true);
-    undoButton.setVisible (true);
-    redoButton.setVisible (true);
-    quantizeButton.setVisible (true);
-    correctPitchButton.setVisible (true);
-    levelButton.setVisible (true);
-    resetButton.setVisible (true);
-    abToggleButton.setVisible (true);
-    detectKeyButton.setVisible (true);
-    exportMidiButton.setVisible (true);
-    settingsButton.setVisible (true);
-    scaleRootSelector.setVisible (true);
-    scaleTypeSelector.setVisible (true);
-    quantizeStrengthSlider.setVisible (true);
-    tuningLabel.setVisible (true);
-    tuningSlider.setVisible (true);
-    timeQuantizeButton.setVisible (true);
-    bpmLabel.setVisible (true);
-    bpmSlider.setVisible (true);
-    subdivisionSelector.setVisible (true);
     waveformComponent.setVisible (false);
     pitchCurveComponent.setVisible (false);
 
     statusLabel.setText ("ARA: " + juce::String (analysis->notes.size()) + " notes detected",
                          juce::dontSendNotification);
-    resized();
+    updateControls();
 }
 
 void InKeyEditor::araAnalysisProgress (juce::ARAAudioSource* /*source*/, float progress)
@@ -1191,11 +1065,11 @@ void InKeyEditor::performAlignment()
         }
 
         processorRef.requestRender();
-        statusLabel.setText ("Alignment complete!", juce::dontSendNotification);
+        showMessage ("Alignment complete!");
     }
     else
     {
-        statusLabel.setText ("Alignment failed", juce::dontSendNotification);
+        showMessage ("Alignment failed");
     }
 }
 
@@ -1310,12 +1184,10 @@ void InKeyEditor::applyPreset (const PresetData& preset)
                                     || ! juce::approximatelyEqual (before.maxFrequency, preset.maxFrequency)
                                     || ! juce::approximatelyEqual (before.confidenceThreshold, preset.confidenceThreshold)
                                     || ! juce::approximatelyEqual (before.minNoteDuration, preset.minNoteDuration);
-    statusLabel.setText ((preset.hint.isNotEmpty() ? preset.hint : preset.name + " loaded.")
-                             + (detectsDifferently ? " Re-analyze to find the notes with it." : ""),
-                         juce::dontSendNotification);
+    showMessage ((preset.hint.isNotEmpty() ? preset.hint : preset.name + " loaded.")
+                             + (detectsDifferently ? " Re-analyze to find the notes with it." : ""));
 
-    resized();
-    repaint();
+    layoutContent();
 }
 
 bool InKeyEditor::keyPressed (const juce::KeyPress& key)
@@ -1390,6 +1262,11 @@ bool InKeyEditor::keyPressed (const juce::KeyPress& key)
         if (state == PluginState::PLAYING)
         {
             processorRef.stopPlayback();
+            return true;
+        }
+        if (detectionSettings.isVisible())
+        {
+            detectionSettings.setVisible (false);
             return true;
         }
         return false;

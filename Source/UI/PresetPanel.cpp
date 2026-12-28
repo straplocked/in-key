@@ -17,14 +17,15 @@ PresetPanel::PresetPanel (PresetManager& manager)
     presetSelector.setTooltip ("Select a preset");
     addAndMakeVisible (presetSelector);
 
-    saveButton.setButtonText ("Save");
-    saveButton.setColour (juce::TextButton::buttonColourId, InKeyColours::accentQuantize);
-    saveButton.setTooltip ("Save current settings as a preset");
-    saveButton.onClick = [this]() { save(); };
-    addAndMakeVisible (saveButton);
+    previousButton.setTooltip ("Previous preset");
+    previousButton.onClick = [this]() { step (-1); };
+    addAndMakeVisible (previousButton);
 
-    menuButton.setButtonText ("...");
-    menuButton.setTooltip ("Rename, delete, import and export presets");
+    nextButton.setTooltip ("Next preset");
+    nextButton.onClick = [this]() { step (1); };
+    addAndMakeVisible (nextButton);
+
+    menuButton.setTooltip ("Save, rename, delete, import and export presets");
     menuButton.onClick = [this]() { showMenu(); };
     addAndMakeVisible (menuButton);
 
@@ -36,12 +37,28 @@ PresetPanel::PresetPanel (PresetManager& manager)
 
 void PresetPanel::resized()
 {
-    auto area = getLocalBounds().reduced (2, 2);
-    menuButton.setBounds (area.removeFromRight (30));
-    area.removeFromRight (2);
-    saveButton.setBounds (area.removeFromRight (44));
-    area.removeFromRight (2);
+    auto area = getLocalBounds();
+    previousButton.setBounds (area.removeFromLeft (26));
+    area.removeFromLeft (4);
+    menuButton.setBounds (area.removeFromRight (34));
+    area.removeFromRight (4);
+    nextButton.setBounds (area.removeFromRight (26));
+    area.removeFromRight (4);
     presetSelector.setBounds (area);
+}
+
+// Skips "No preset" and wraps around at both ends
+void PresetPanel::step (int direction)
+{
+    const int count = presetSelector.getNumItems();
+    if (count < 2)
+        return;
+    int index = presetSelector.getSelectedItemIndex() + direction;
+    if (index < 1)
+        index = count - 1;
+    else if (index >= count)
+        index = 1;
+    presetSelector.setSelectedItemIndex (index);
 }
 
 void PresetPanel::refreshPresetList()
@@ -50,7 +67,7 @@ void PresetPanel::refreshPresetList()
     const auto selectedUserPreset = getSelectedUserPreset();
 
     presetSelector.clear (juce::dontSendNotification);
-    presetSelector.addItem ("(No Preset)", kNoPreset);
+    presetSelector.addItem ("No preset", kNoPreset);
 
     const auto names = presetManager.getPresetNames();
     if (! names.isEmpty())
@@ -183,6 +200,7 @@ void PresetPanel::showMenu()
     const bool isOwn = selected.isNotEmpty();
 
     juce::PopupMenu menu;
+    menu.setLookAndFeel (&getLookAndFeel());
     const juce::Component::SafePointer<PresetPanel> safe (this);
     const auto add = [&] (const juce::String& text, bool enabled, std::function<void (PresetPanel&)> action)
     {
@@ -193,7 +211,8 @@ void PresetPanel::showMenu()
         });
     };
 
-    add ("Save as...", true, [] (PresetPanel& p) { p.saveAs(); });
+    add (isOwn ? "Save " + selected.quoted() + "..." : juce::String ("Save..."), true, [] (PresetPanel& p) { p.save(); });
+    add ("Save as...", isOwn, [] (PresetPanel& p) { p.saveAs(); });
     add ("Rename...", isOwn, [] (PresetPanel& p) { p.renamePreset(); });
     add ("Delete...", isOwn, [] (PresetPanel& p) { p.deletePreset(); });
     menu.addSeparator();
@@ -261,7 +280,8 @@ void PresetPanel::chooseExportFile (const juce::StringArray& names, const juce::
 void PresetPanel::askForName (const juce::String& title, const juce::String& button, const juce::String& suggestion,
                               std::function<void (const juce::String&)> done)
 {
-    auto* aw = new juce::AlertWindow (title, "Enter a name for the preset:", juce::MessageBoxIconType::NoIcon);
+    auto* aw = new juce::AlertWindow (title, "Enter a name for the preset:", juce::MessageBoxIconType::NoIcon, this);
+    aw->setLookAndFeel (&getLookAndFeel());
     aw->addTextEditor ("presetName", suggestion, "Name:");
     aw->addButton (button, 1, juce::KeyPress (juce::KeyPress::returnKey));
     aw->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
@@ -277,10 +297,15 @@ void PresetPanel::askForName (const juce::String& title, const juce::String& but
 
 void PresetPanel::confirm (const juce::String& title, const juce::String& text, const juce::String& button, std::function<void()> yes)
 {
-    juce::AlertWindow::showAsync (juce::MessageBoxOptions().withTitle (title).withMessage (text).withButton (button).withButton ("Cancel"),
+    auto* aw = new juce::AlertWindow (title, text, juce::MessageBoxIconType::NoIcon, this);
+    aw->setLookAndFeel (&getLookAndFeel());
+    aw->addButton (button, 1, juce::KeyPress (juce::KeyPress::returnKey));
+    aw->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    aw->enterModalState (true, juce::ModalCallbackFunction::create (
         [safe = juce::Component::SafePointer<PresetPanel> (this), yes = std::move (yes)] (int result)
         {
             if (safe != nullptr && result == 1)
                 yes();
-        });
+        }), true);
 }

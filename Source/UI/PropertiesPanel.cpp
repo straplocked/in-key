@@ -7,149 +7,36 @@
 
 PropertiesPanel::PropertiesPanel()
 {
-    // Note name label
-    noteLabel.setColour (juce::Label::textColourId, InKeyColours::textPrimary);
-    noteLabel.setFont (juce::Font (14.0f));
+    noteLabel.setFont (pfs::Fonts::getBody (11.5f));
     noteLabel.setJustificationType (juce::Justification::centredLeft);
+    noteLabel.setBorderSize ({});
     addAndMakeVisible (noteLabel);
 
-    // Pitch input text field (accepts note names like "C4" or relative shifts like "+2")
-    pitchInputField.setFont (juce::Font (12.0f));
+    // Accepts note names like "C4" or relative shifts like "+2"
+    pitchInputField.setFont (pfs::Fonts::getMono (12.0f));
     pitchInputField.setJustification (juce::Justification::centred);
-    pitchInputField.setTextToShowWhenEmpty ("C4", juce::Colours::grey);
-    pitchInputField.setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xff333344));
-    pitchInputField.setColour (juce::TextEditor::textColourId, InKeyColours::textPrimary);
-    pitchInputField.setColour (juce::TextEditor::outlineColourId, juce::Colour (0xff555566));
-    pitchInputField.setColour (juce::TextEditor::focusedOutlineColourId, InKeyColours::accentPlay);
+    pitchInputField.setTextToShowWhenEmpty ("C4", InKeyColours::textDim.withAlpha (0.5f));
     pitchInputField.setTooltip ("Type note name (C4, Bb3) or shift (+2, -1.5st)");
     pitchInputField.addListener (this);
     addAndMakeVisible (pitchInputField);
 
-    // Pitch shift slider — now supports cent-level precision
-    pitchLabel.setText ("Pitch", juce::dontSendNotification);
-    pitchLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    pitchLabel.setFont (juce::Font (11.0f));
-    pitchLabel.setJustificationType (juce::Justification::centredRight);
-    addAndMakeVisible (pitchLabel);
+    pitchShiftSlider.setup   (*this, "Pitch",     -24.0, 24.0,  0.01, 0.0, 2, " st");
+    formantShiftSlider.setup (*this, "Formant",   -12.0, 12.0,  0.5,  0.0, 1, " st");
+    gainSlider.setup         (*this, "Volume",    -24.0, 12.0,  0.1,  0.0, 1, " dB");
+    vibratoSlider.setup      (*this, "Vibrato",     0.0, 2.0,   0.01, 1.0, 2);
+    driftSlider.setup        (*this, "Drift",       0.0, 1.0,   0.01, 1.0, 2);
+    sibilantGainSlider.setup (*this, "Sibilance", -12.0, 6.0,   0.1,  0.0, 1, " dB");
+    fadeInSlider.setup       (*this, "Fade In",     0.0, 100.0, 1.0,  0.0, 0, " ms");
+    fadeOutSlider.setup      (*this, "Fade Out",    0.0, 100.0, 1.0,  0.0, 0, " ms");
 
-    pitchShiftSlider.setRange (-24.0, 24.0, 0.01);
-    pitchShiftSlider.setValue (0.0, juce::dontSendNotification);
-    pitchShiftSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    pitchShiftSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 50, 20);
-    pitchShiftSlider.setColour (juce::Slider::thumbColourId, InKeyColours::accentUndo);
-    pitchShiftSlider.setTextValueSuffix (" st");
-    pitchShiftSlider.addListener (this);
-    addAndMakeVisible (pitchShiftSlider);
+    vibratoSlider.setTooltip ("How much of the vibrato stays (1 = as sung)");
+    driftSlider.setTooltip ("How much of the slow pitch drift stays (1 = as sung)");
+    sibilantGainSlider.setTooltip ("Level of the S sounds in this note");
 
-    // Formant shift slider
-    formantLabel.setText ("Formant", juce::dontSendNotification);
-    formantLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    formantLabel.setFont (juce::Font (11.0f));
-    formantLabel.setJustificationType (juce::Justification::centredRight);
-    addAndMakeVisible (formantLabel);
+    for (auto* knob : knobs)
+        knob->addListener (this);
 
-    formantShiftSlider.setRange (-12.0, 12.0, 0.5);
-    formantShiftSlider.setValue (0.0, juce::dontSendNotification);
-    formantShiftSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    formantShiftSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 40, 20);
-    formantShiftSlider.setColour (juce::Slider::thumbColourId, InKeyColours::accentQuantize);
-    formantShiftSlider.setTextValueSuffix (" st");
-    formantShiftSlider.addListener (this);
-    addAndMakeVisible (formantShiftSlider);
-
-    // Volume slider
-    gainLabel.setText ("Vol", juce::dontSendNotification);
-    gainLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    gainLabel.setFont (juce::Font (11.0f));
-    gainLabel.setJustificationType (juce::Justification::centredRight);
-    addAndMakeVisible (gainLabel);
-
-    gainSlider.setRange (-24.0, 12.0, 0.1);
-    gainSlider.setValue (0.0, juce::dontSendNotification);
-    gainSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    gainSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 45, 20);
-    gainSlider.setColour (juce::Slider::thumbColourId, juce::Colour (0xff4caf50));
-    gainSlider.setTextValueSuffix (" dB");
-    gainSlider.addListener (this);
-    addAndMakeVisible (gainSlider);
-
-    // Vibrato slider (scales periodic component)
-    vibratoLabel.setText ("Vib", juce::dontSendNotification);
-    vibratoLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    vibratoLabel.setFont (juce::Font (11.0f));
-    vibratoLabel.setJustificationType (juce::Justification::centredRight);
-    addAndMakeVisible (vibratoLabel);
-
-    vibratoSlider.setRange (0.0, 2.0, 0.01);
-    vibratoSlider.setValue (1.0, juce::dontSendNotification);
-    vibratoSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    vibratoSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 35, 20);
-    vibratoSlider.setColour (juce::Slider::thumbColourId, juce::Colour (0xffff9800));
-    vibratoSlider.addListener (this);
-    addAndMakeVisible (vibratoSlider);
-
-    // Drift slider (scales aperiodic pitch wandering)
-    driftLabel.setText ("Drift", juce::dontSendNotification);
-    driftLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    driftLabel.setFont (juce::Font (11.0f));
-    driftLabel.setJustificationType (juce::Justification::centredRight);
-    addAndMakeVisible (driftLabel);
-
-    driftSlider.setRange (0.0, 1.0, 0.01);
-    driftSlider.setValue (1.0, juce::dontSendNotification);
-    driftSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    driftSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 35, 20);
-    driftSlider.setColour (juce::Slider::thumbColourId, juce::Colour (0xffcc7700));
-    driftSlider.addListener (this);
-    addAndMakeVisible (driftSlider);
-
-    // Sibilant gain slider
-    sibilantGainLabel.setText ("Sib", juce::dontSendNotification);
-    sibilantGainLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    sibilantGainLabel.setFont (juce::Font (11.0f));
-    sibilantGainLabel.setJustificationType (juce::Justification::centredRight);
-    addAndMakeVisible (sibilantGainLabel);
-
-    sibilantGainSlider.setRange (-12.0, 6.0, 0.1);
-    sibilantGainSlider.setValue (0.0, juce::dontSendNotification);
-    sibilantGainSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    sibilantGainSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 40, 20);
-    sibilantGainSlider.setColour (juce::Slider::thumbColourId, juce::Colour (0xff66aacc));
-    sibilantGainSlider.setTextValueSuffix (" dB");
-    sibilantGainSlider.addListener (this);
-    addAndMakeVisible (sibilantGainSlider);
-
-    // Fade In slider
-    fadeInLabel.setText ("FdIn", juce::dontSendNotification);
-    fadeInLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    fadeInLabel.setFont (juce::Font (11.0f));
-    fadeInLabel.setJustificationType (juce::Justification::centredRight);
-    addAndMakeVisible (fadeInLabel);
-
-    fadeInSlider.setRange (0.0, 100.0, 1.0);
-    fadeInSlider.setValue (0.0, juce::dontSendNotification);
-    fadeInSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    fadeInSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 35, 20);
-    fadeInSlider.setColour (juce::Slider::thumbColourId, juce::Colour (0xff8888cc));
-    fadeInSlider.setTextValueSuffix ("ms");
-    fadeInSlider.addListener (this);
-    addAndMakeVisible (fadeInSlider);
-
-    // Fade Out slider
-    fadeOutLabel.setText ("FdOut", juce::dontSendNotification);
-    fadeOutLabel.setColour (juce::Label::textColourId, InKeyColours::textSecondary);
-    fadeOutLabel.setFont (juce::Font (11.0f));
-    fadeOutLabel.setJustificationType (juce::Justification::centredRight);
-    addAndMakeVisible (fadeOutLabel);
-
-    fadeOutSlider.setRange (0.0, 100.0, 1.0);
-    fadeOutSlider.setValue (0.0, juce::dontSendNotification);
-    fadeOutSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    fadeOutSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 35, 20);
-    fadeOutSlider.setColour (juce::Slider::thumbColourId, juce::Colour (0xff8888cc));
-    fadeOutSlider.setTextValueSuffix ("ms");
-    fadeOutSlider.addListener (this);
-    addAndMakeVisible (fadeOutSlider);
+    setSelectedNote (nullptr);
 }
 
 void PropertiesPanel::setSelectedNote (const Note* note)
@@ -160,7 +47,8 @@ void PropertiesPanel::setSelectedNote (const Note* note)
     if (note == nullptr)
     {
         currentNoteId = -1;
-        noteLabel.setText ("", juce::dontSendNotification);
+        noteLabel.setText ("Select a note", juce::dontSendNotification);
+        noteLabel.setColour (juce::Label::textColourId, InKeyColours::textDim);
         pitchShiftSlider.setValue (0.0, juce::dontSendNotification);
         formantShiftSlider.setValue (0.0, juce::dontSendNotification);
         gainSlider.setValue (0.0, juce::dontSendNotification);
@@ -191,6 +79,7 @@ void PropertiesPanel::setSelectedNote (const Note* note)
     else
     {
         currentNoteId = note->id;
+        noteLabel.setColour (juce::Label::textColourId, InKeyColours::textBright);
         currentMidiNote = note->midiNote;
         currentTimeOffset = note->timeOffset;
         currentDurationScale = note->durationScale;
@@ -198,7 +87,7 @@ void PropertiesPanel::setSelectedNote (const Note* note)
         int displayMidi = note->midiNote + static_cast<int> (std::round (note->pitchShiftSemitones));
         juce::String info = juce::String (Note::midiToNoteName (displayMidi))
                             + juce::String (Note::midiToOctave (displayMidi))
-                            + " (" + juce::String (note->originalPitch, 1) + " Hz)";
+                            + "  " + juce::String (note->originalPitch, 1) + " Hz";
         noteLabel.setText (info, juce::dontSendNotification);
 
         // Update pitch input field with current target note name
@@ -257,7 +146,8 @@ void PropertiesPanel::setSelectedNotes (const std::vector<const Note*>& selected
     selectionCount = static_cast<int> (selectedNotes.size());
     currentNoteId = selectedNotes[0]->id;
 
-    noteLabel.setText (juce::String (selectionCount) + " notes selected", juce::dontSendNotification);
+    noteLabel.setColour (juce::Label::textColourId, InKeyColours::textBright);
+    noteLabel.setText (juce::String (selectionCount) + " notes", juce::dontSendNotification);
 
     // Show average values
     float avgPitch = 0.0f;
@@ -320,62 +210,20 @@ void PropertiesPanel::setSelectedNotes (const std::vector<const Note*>& selected
 
 void PropertiesPanel::paint (juce::Graphics& g)
 {
-    InKeyLookAndFeel::drawGlassPanel (g, getLocalBounds().toFloat(), 0.0f, true);
+    InKeyLookAndFeel::drawGroup (g, getLocalBounds().toFloat(), "NOTE");
 }
 
 void PropertiesPanel::resized()
 {
-    auto area = getLocalBounds().reduced (8, 4);
+    auto area = getLocalBounds().reduced (8, 5);
+    auto info = area.removeFromLeft (92).withTrimmedTop (InKeyLookAndFeel::kGroupTitleHeight + 6);
+    noteLabel.setBounds (info.removeFromTop (18));
+    info.removeFromTop (6);
+    pitchInputField.setBounds (info.removeFromTop (24).withTrimmedRight (12));
 
-    noteLabel.setBounds (area.removeFromLeft (90));
-    pitchInputField.setBounds (area.removeFromLeft (55).reduced (2, 6));
-    area.removeFromLeft (4);
-
-    auto pitchArea = area.removeFromLeft (240);
-    pitchLabel.setBounds (pitchArea.removeFromLeft (40));
-    pitchShiftSlider.setBounds (pitchArea);
-
-    area.removeFromLeft (10);
-
-    auto formantArea = area.removeFromLeft (220);
-    formantLabel.setBounds (formantArea.removeFromLeft (55));
-    formantShiftSlider.setBounds (formantArea);
-
-    area.removeFromLeft (10);
-
-    auto gainArea = area.removeFromLeft (170);
-    gainLabel.setBounds (gainArea.removeFromLeft (28));
-    gainSlider.setBounds (gainArea);
-
-    area.removeFromLeft (6);
-
-    auto vibratoArea = area.removeFromLeft (115);
-    vibratoLabel.setBounds (vibratoArea.removeFromLeft (24));
-    vibratoSlider.setBounds (vibratoArea);
-
-    area.removeFromLeft (2);
-
-    auto driftArea = area.removeFromLeft (115);
-    driftLabel.setBounds (driftArea.removeFromLeft (30));
-    driftSlider.setBounds (driftArea);
-
-    area.removeFromLeft (2);
-
-    auto sibArea = area.removeFromLeft (130);
-    sibilantGainLabel.setBounds (sibArea.removeFromLeft (24));
-    sibilantGainSlider.setBounds (sibArea);
-
-    area.removeFromLeft (2);
-
-    auto fadeInArea = area.removeFromLeft (110);
-    fadeInLabel.setBounds (fadeInArea.removeFromLeft (28));
-    fadeInSlider.setBounds (fadeInArea);
-
-    area.removeFromLeft (2);
-
-    auto fadeOutArea = area.removeFromLeft (115);
-    fadeOutLabel.setBounds (fadeOutArea.removeFromLeft (33));
-    fadeOutSlider.setBounds (fadeOutArea);
+    const int numKnobs = static_cast<int> (std::size (knobs));
+    for (int i = 0; i < numKnobs; ++i)
+        knobs[i]->place (area.removeFromLeft (area.getWidth() / (numKnobs - i)));
 }
 
 void PropertiesPanel::sliderValueChanged (juce::Slider* slider)

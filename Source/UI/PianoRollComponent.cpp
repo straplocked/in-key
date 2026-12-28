@@ -408,18 +408,12 @@ const Note* PianoRollComponent::getFirstSelectedNote() const
 
 void PianoRollComponent::paint (juce::Graphics& g)
 {
-    // Gradient background
-    juce::ColourGradient bgGradient (
-        InKeyColours::backgroundTop.brighter (0.05f), 0.0f, 0.0f,
-        InKeyColours::backgroundTop,                  0.0f, static_cast<float> (getHeight()),
-        false);
-    g.setGradientFill (bgGradient);
-    g.fillAll();
+    g.fillAll (InKeyColours::displayArea);
 
     if (totalDuration <= 0.0)
     {
         g.setColour (InKeyColours::textDim);
-        g.setFont (juce::Font (14.0f));
+        g.setFont (pfs::Fonts::getBody (14.0f));
         g.drawText ("No audio analyzed", getLocalBounds().toFloat(), juce::Justification::centred);
         return;
     }
@@ -433,11 +427,13 @@ void PianoRollComponent::paint (juce::Graphics& g)
 
     // Time ruler at top
     auto gridArea = getGridArea();
-    g.setColour (InKeyColours::pianoKeySidebar);
-    g.fillRect (gridArea.getX(), 0.0f, gridArea.getWidth(), headerHeight);
+    g.setColour (InKeyColours::panelTop);
+    g.fillRect (0.0f, 0.0f, static_cast<float> (getWidth()), headerHeight);
+    g.setColour (InKeyColours::gridLineStrong);
+    g.fillRect (0.0f, headerHeight - 1.0f, static_cast<float> (getWidth()), 1.0f);
 
-    g.setColour (InKeyColours::textSecondary);
-    g.setFont (juce::Font (10.0f));
+    g.setColour (InKeyColours::textDim);
+    g.setFont (pfs::Fonts::getBody (10.0f));
 
     double timeStep = viewDuration / 10.0;
     if (timeStep > 1.0) timeStep = std::floor (timeStep);
@@ -491,6 +487,7 @@ void PianoRollComponent::mouseDown (const juce::MouseEvent& event)
         }
 
         juce::PopupMenu menu;
+        menu.setLookAndFeel (&getLookAndFeel());
         menu.addItem (1, "Select All", true);
         menu.addSeparator();
         menu.addItem (2, "Quantize Selected", ! selectedNoteIds.empty());
@@ -1550,9 +1547,9 @@ void PianoRollComponent::drawGrid (juce::Graphics& g)
 {
     auto gridArea = getGridArea();
 
-    for (int midi = viewBottomMidi; midi <= viewTopMidi; ++midi)
+    for (int midi = viewBottomMidi; midi < viewTopMidi; ++midi)
     {
-        float y = midiToY (midi);
+        float y = midiToY (midi + 1);   // a note fills the row above its line
         int noteInOctave = midi % 12;
 
         bool isBlackKey = (noteInOctave == 1 || noteInOctave == 3 || noteInOctave == 6 ||
@@ -1560,17 +1557,17 @@ void PianoRollComponent::drawGrid (juce::Graphics& g)
 
         if (isBlackKey)
         {
-            g.setColour (InKeyColours::blackKeyBg);
+            g.setColour (InKeyColours::blackKeyRow);
             g.fillRect (gridArea.getX(), y, gridArea.getWidth(), noteHeight());
         }
 
-        // Scale shading: tint out-of-scale rows
+        // Scale shading: darken out-of-scale rows
         if (currentScale.degrees.size() == 12)
         {
             int degreeIndex = ((noteInOctave - currentScale.rootNote) + 12) % 12;
             if (! currentScale.degrees[static_cast<size_t> (degreeIndex)])
             {
-                g.setColour (juce::Colour (0x08ff4466));  // subtle red tint for out-of-scale
+                g.setColour (InKeyColours::outOfScale);
                 g.fillRect (gridArea.getX(), y, gridArea.getWidth(), noteHeight());
             }
         }
@@ -1580,7 +1577,7 @@ void PianoRollComponent::drawGrid (juce::Graphics& g)
         else
             g.setColour (InKeyColours::gridLine);
 
-        g.drawHorizontalLine (static_cast<int> (y), gridArea.getX(), gridArea.getRight());
+        g.drawHorizontalLine (static_cast<int> (midiToY (midi)), gridArea.getX(), gridArea.getRight());
     }
 
     double timeStep = viewDuration / 10.0;
@@ -1589,7 +1586,7 @@ void PianoRollComponent::drawGrid (juce::Graphics& g)
     else if (timeStep > 0.25) timeStep = 0.25;
     else timeStep = 0.1;
 
-    g.setColour (InKeyColours::gridLine);
+    g.setColour (InKeyColours::gridLineStrong);
     double t = std::ceil (viewStartTime / timeStep) * timeStep;
     while (t < viewStartTime + viewDuration)
     {
@@ -1601,17 +1598,12 @@ void PianoRollComponent::drawGrid (juce::Graphics& g)
 
 void PianoRollComponent::drawPianoKeys (juce::Graphics& g)
 {
-    // Gradient sidebar
-    juce::ColourGradient keyGradient (
-        InKeyColours::pianoKeySidebar.brighter (0.08f), 0.0f, headerHeight,
-        InKeyColours::pianoKeySidebar,                   pianoKeyWidth, headerHeight,
-        false);
-    g.setGradientFill (keyGradient);
+    g.setColour (InKeyColours::whiteKey);
     g.fillRect (0.0f, headerHeight, pianoKeyWidth, static_cast<float> (getHeight()) - headerHeight);
 
-    for (int midi = viewBottomMidi; midi <= viewTopMidi; ++midi)
+    for (int midi = viewBottomMidi; midi < viewTopMidi; ++midi)
     {
-        float y = midiToY (midi);
+        float y = midiToY (midi + 1);
         float h = noteHeight();
         int noteInOctave = midi % 12;
 
@@ -1620,14 +1612,14 @@ void PianoRollComponent::drawPianoKeys (juce::Graphics& g)
 
         if (isBlackKey)
         {
-            g.setColour (InKeyColours::blackKeyBg);
+            g.setColour (InKeyColours::blackKey);
             g.fillRect (0.0f, y, pianoKeyWidth * 0.65f, h);
         }
 
         if (noteInOctave == 0)
         {
-            g.setColour (InKeyColours::textSecondary);
-            g.setFont (juce::Font (10.0f));
+            g.setColour (InKeyColours::textDim);
+            g.setFont (pfs::Fonts::getBody (10.0f));
             juce::String label = "C" + juce::String (Note::midiToOctave (midi));
             g.drawText (label,
                         juce::Rectangle<float> (2.0f, y, pianoKeyWidth - 4.0f, h),
@@ -1635,10 +1627,10 @@ void PianoRollComponent::drawPianoKeys (juce::Graphics& g)
         }
 
         g.setColour (InKeyColours::gridLine);
-        g.drawHorizontalLine (static_cast<int> (y), 0.0f, pianoKeyWidth);
+        g.drawHorizontalLine (static_cast<int> (midiToY (midi)), 0.0f, pianoKeyWidth);
     }
 
-    g.setColour (InKeyColours::glassBorder);
+    g.setColour (InKeyColours::gridLineOctave);
     g.drawVerticalLine (static_cast<int> (pianoKeyWidth), headerHeight,
                          static_cast<float> (getHeight()));
 }
@@ -1674,19 +1666,19 @@ void PianoRollComponent::drawNotes (juce::Graphics& g)
             baseColour = baseColour.withSaturation (
                 juce::jmin (1.0f, baseColour.getSaturation() + 0.1f));
 
-        auto fillColour = baseColour.withAlpha (note.isMuted ? 0.25f : 0.85f);
-        auto borderColour = isSelected ? InKeyColours::selectedGlow
-                                       : baseColour.brighter (0.3f).withAlpha (note.isMuted ? 0.3f : 0.6f);
-
-        // Note body
-        g.setColour (fillColour);
+        // Note body: see-through with a bright edge, like the bands of the other plugins
+        const float fillAlpha = (isSelected ? 0.7f : 0.45f) * (note.isMuted ? 0.35f : 1.0f);
+        const auto borderColour = isSelected ? InKeyColours::textBright
+                                             : baseColour.withAlpha (note.isMuted ? 0.35f : 1.0f);
+        g.setGradientFill (juce::ColourGradient::vertical (baseColour.withAlpha (fillAlpha), rect.getY(),
+                                                           baseColour.withAlpha (fillAlpha * 0.6f), rect.getBottom()));
         g.fillRoundedRectangle (rect, 3.0f);
 
         // Muted indicator
         if (note.isMuted && rect.getWidth() > 12.0f && h > 8.0f)
         {
             g.setColour (juce::Colours::white.withAlpha (0.4f));
-            g.setFont (juce::Font (juce::jmin (h - 2.0f, 10.0f)));
+            g.setFont (pfs::Fonts::getBody (juce::jmin (h - 2.0f, 10.0f)));
             g.drawText ("M", juce::Rectangle<float> (rect.getRight() - 14.0f, rect.getY(),
                                                        12.0f, h),
                          juce::Justification::centred);
@@ -1764,24 +1756,9 @@ void PianoRollComponent::drawNotes (juce::Graphics& g)
             g.restoreState();
         }
 
-        // Volume indicator bar at bottom of note
-        if (std::abs (note.gainDB) > 0.1f && rect.getWidth() > 6.0f)
-        {
-            float barHeight = 3.0f;
-            auto barRect = juce::Rectangle<float> (rect.getX() + 2.0f, rect.getBottom() - barHeight - 1.0f,
-                                                    rect.getWidth() - 4.0f, barHeight);
-            auto barColour = note.gainDB > 0.0f ? juce::Colour (0x8044cc66) : juce::Colour (0x80ff4466);
-            float fraction = juce::jlimit (0.0f, 1.0f, std::abs (note.gainDB) / 24.0f);
-            g.setColour (barColour);
-            g.fillRect (barRect.withWidth (barRect.getWidth() * fraction));
-        }
-
         // Note name label
         if (rect.getWidth() > 30.0f && h > 10.0f)
         {
-            g.setColour (juce::Colours::white.withAlpha (0.9f));
-            g.setFont (juce::Font (juce::jmin (h - 2.0f, 11.0f)));
-
             juce::String noteName = juce::String (Note::midiToNoteName (displayMidi))
                                     + juce::String (Note::midiToOctave (displayMidi));
 
@@ -1797,10 +1774,30 @@ void PianoRollComponent::drawNotes (juce::Graphics& g)
                     noteName += juce::String (cents >= 0 ? "+" : "") + juce::String (static_cast<int> (cents)) + "c";
             }
 
+            // On a dark patch, so that the pitch curve does not cross it out
+            const auto font = pfs::Fonts::getBody (juce::jmin (h - 2.0f, 11.0f));
+            const float textWidth = juce::GlyphArrangement::getStringWidth (font, noteName) + 6.0f;
+            g.setColour (InKeyColours::background.withAlpha (0.6f));
+            g.fillRoundedRectangle (rect.withWidth (juce::jmin (textWidth, rect.getWidth())).reduced (1.0f), 2.0f);
+
+            g.setColour (InKeyColours::textBright);
+            g.setFont (font);
             g.drawText (noteName,
                         juce::Rectangle<float> (rect.getX() + 3.0f, rect.getY(),
                                                  rect.getWidth() - 6.0f, h),
                         juce::Justification::centredLeft);
+        }
+
+        // Volume indicator bar at bottom of note
+        if (std::abs (note.gainDB) > 0.1f && rect.getWidth() > 6.0f)
+        {
+            float barHeight = 3.0f;
+            auto barRect = juce::Rectangle<float> (rect.getX() + 2.0f, rect.getBottom() - barHeight - 1.0f,
+                                                    rect.getWidth() - 4.0f, barHeight);
+            auto barColour = note.gainDB > 0.0f ? InKeyColours::gainUp : InKeyColours::gainDown;
+            float fraction = juce::jlimit (0.0f, 1.0f, std::abs (note.gainDB) / 24.0f);
+            g.setColour (barColour);
+            g.fillRect (barRect.withWidth (barRect.getWidth() * fraction));
         }
     }
 }
@@ -1877,7 +1874,7 @@ void PianoRollComponent::drawNotePitchCurve (juce::Graphics& g, const Note& note
 
         // Apply time offset for display
         float x = timeToX (frame.time + note.timeOffset);
-        float y = midiToY (shiftedMidi);
+        float y = midiToY (shiftedMidi + 0.5f);   // in tune = the middle of the row
 
         if (! pathStarted)
         {
@@ -1918,7 +1915,7 @@ void PianoRollComponent::drawNotePitchCurve (juce::Graphics& g, const Note& note
                 envPath.lineTo (cpX, cpY);
             }
         }
-        g.setColour (juce::Colour (0xccffcc44));
+        g.setColour (InKeyColours::pitchLine.withAlpha (0.8f));
         g.strokePath (envPath, juce::PathStrokeType (2.0f));
 
         // Draw control point circles
@@ -1927,7 +1924,7 @@ void PianoRollComponent::drawNotePitchCurve (juce::Graphics& g, const Note& note
             float cpX = timeToX (note.editedStartTime() + cp.timeNormalized * note.editedDuration());
             float cpY = midiToY (baseMidi + cp.pitchOffsetSemitones);
 
-            g.setColour (juce::Colour (0xeeffcc44));
+            g.setColour (InKeyColours::pitchLine);
             g.fillEllipse (cpX - 4.0f, cpY - 4.0f, 8.0f, 8.0f);
             g.setColour (juce::Colours::white.withAlpha (0.8f));
             g.drawEllipse (cpX - 4.0f, cpY - 4.0f, 8.0f, 8.0f, 1.0f);
@@ -1985,11 +1982,11 @@ void PianoRollComponent::drawLasso (juce::Graphics& g)
         return;
 
     // Semi-transparent fill
-    g.setColour (juce::Colour (0x18ffffff));
+    g.setColour (InKeyColours::accent.withAlpha (0.12f));
     g.fillRect (lassoRect);
 
     // Dashed border
-    g.setColour (InKeyColours::selectedGlow.withAlpha (0.5f));
+    g.setColour (InKeyColours::accent);
     juce::Path borderPath;
     borderPath.addRectangle (lassoRect);
 
@@ -2012,21 +2009,21 @@ void PianoRollComponent::drawPlayhead (juce::Graphics& g)
     // Soft glow behind playhead
     float glowWidth = 12.0f;
     juce::ColourGradient glowLeft (
-        InKeyColours::playheadColour.withAlpha (0.25f), x, 0.0f,
+        InKeyColours::accent.withAlpha (0.25f), x, 0.0f,
         juce::Colours::transparentBlack,                x - glowWidth * 0.5f, 0.0f,
         false);
     g.setGradientFill (glowLeft);
     g.fillRect (x - glowWidth * 0.5f, gridArea.getY(), glowWidth * 0.5f, gridArea.getHeight());
 
     juce::ColourGradient glowRight (
-        InKeyColours::playheadColour.withAlpha (0.25f), x, 0.0f,
+        InKeyColours::accent.withAlpha (0.25f), x, 0.0f,
         juce::Colours::transparentBlack,                x + glowWidth * 0.5f, 0.0f,
         false);
     g.setGradientFill (glowRight);
     g.fillRect (x, gridArea.getY(), glowWidth * 0.5f, gridArea.getHeight());
 
     // Core line
-    g.setColour (InKeyColours::playheadColour);
+    g.setColour (InKeyColours::accent);
     g.fillRect (x - 0.5f, gridArea.getY(), 1.5f, gridArea.getHeight());
 
     // Top triangle indicator
@@ -2477,7 +2474,7 @@ void PianoRollComponent::drawTransitions (juce::Graphics& g)
         float ctrlY = y1 + (y2 - y1) * (0.5f + note.transitionInShape * 0.4f);
         transPath.quadraticTo (midX, ctrlY, x2, y2);
 
-        g.setColour (juce::Colour (0x88ffaa44));
+        g.setColour (InKeyColours::pitchLine.withAlpha (0.55f));
         g.strokePath (transPath, juce::PathStrokeType (2.0f));
     }
 }

@@ -4,118 +4,106 @@
 
 #pragma once
 
-#include <juce_gui_basics/juce_gui_basics.h>
-#include <BinaryData.h>
+#include <pfs_core/pfs_core.h>
 
+// The palette of the Advanced plugins. What is InKey's own: the violet accent,
+// the red of recording and the note colours.
 namespace InKeyColours
 {
-    // === Background gradient ===
-    const juce::Colour backgroundTop    { 0xff0d0d1a };
-    const juce::Colour backgroundBottom { 0xff1a0d2e };
-
-    // === Glass panel ===
-    const juce::Colour glassBackground  { 0x18ffffff };
-    const juce::Colour glassBorder      { 0x30ffffff };
-    const juce::Colour glassHighlight   { 0x0affffff };
+    // === Surfaces ===
+    const juce::Colour background       { 0xff040408 };
+    const juce::Colour displayArea      { 0xff0e0e18 };
+    const juce::Colour panelTop         { 0xff0a0a14 };
+    const juce::Colour panelBottom      { 0xff030306 };
+    const juce::Colour bevelLight       { 0x14ffffff };
+    const juce::Colour bevelDark        { 0x38000000 };
 
     // === Text ===
-    const juce::Colour textPrimary      { 0xffe8e8f0 };
-    const juce::Colour textSecondary    { 0xff8888a0 };
-    const juce::Colour textDim          { 0xff555570 };
+    const juce::Colour textBright       { 0xffe8e8e8 };
+    const juce::Colour textDim          { 0xff8a9a8a };
+    const juce::Colour axisText         { 0xff7f8f7f };
 
-    // === Button accents ===
-    const juce::Colour accentCapture    { 0xffff4466 };
-    const juce::Colour accentPlay       { 0xff44cc66 };
-    const juce::Colour accentUndo       { 0xff4488ff };
-    const juce::Colour accentRedo       { 0xff44aaff };
-    const juce::Colour accentQuantize   { 0xffaa66ff };
-    const juce::Colour accentReset      { 0xffff6644 };
-    const juce::Colour accentAlign      { 0xff44cccc };
+    // === Accents ===
+    const juce::Colour accent           { 0xffa87bff };
+    const juce::Colour record           { 0xffff5252 };
+    const juce::Colour play             { 0xff7aff3a };
+    const juce::Colour pitchLine        { 0xffffcc44 };   // drawn envelopes and glides
+    const juce::Colour gainUp           { 0xff7aff3a };
+    const juce::Colour gainDown         { 0xffff5252 };
+
+    // === Knobs ===
+    const juce::Colour knobBackground   { 0xff141422 };
+    const juce::Colour knobEdge         { 0xff1e1e34 };
+    const juce::Colour knobShadow       { 0x40020204 };
+
+    // === Piano roll ===
+    const juce::Colour gridLine         { 0xff141420 };
+    const juce::Colour gridLineStrong   { 0xff1e1e2c };
+    const juce::Colour gridLineOctave   { 0xff34344a };
+    const juce::Colour blackKeyRow      { 0xff090910 };
+    const juce::Colour whiteKey         { 0xff1c1c2a };
+    const juce::Colour blackKey         { 0xff07070c };
+    const juce::Colour outOfScale       { 0x60000000 };
 
     // === Chromatic note colours (by pitch class 0-11) ===
     const juce::Colour noteChromatic[12] = {
-        juce::Colour (0xffff4444),   // C  - red
-        juce::Colour (0xffff6633),   // C# - red-orange
-        juce::Colour (0xffff9922),   // D  - orange
-        juce::Colour (0xffddaa00),   // D# - gold
-        juce::Colour (0xffcccc00),   // E  - yellow
-        juce::Colour (0xff44bb44),   // F  - green
-        juce::Colour (0xff22aa88),   // F# - teal
-        juce::Colour (0xff22bbdd),   // G  - cyan
-        juce::Colour (0xff3366ff),   // G# - blue
-        juce::Colour (0xff4444ff),   // A  - indigo
-        juce::Colour (0xff9944ff),   // A# - purple
-        juce::Colour (0xffbb44dd),   // B  - violet
+        juce::Colour (0xffff5f57),   // C  - red
+        juce::Colour (0xffff7a45),   // C# - red-orange
+        juce::Colour (0xffff9a3c),   // D  - orange
+        juce::Colour (0xffffb938),   // D# - amber
+        juce::Colour (0xffffdc4a),   // E  - yellow
+        juce::Colour (0xff7aff3a),   // F  - lime
+        juce::Colour (0xff3fe08a),   // F# - green
+        juce::Colour (0xff2fd6c8),   // G  - teal
+        juce::Colour (0xff3ac8ff),   // G# - cyan
+        juce::Colour (0xff6f9fff),   // A  - blue
+        juce::Colour (0xffa87bff),   // A# - violet
+        juce::Colour (0xffff6ab0),   // B  - pink
     };
-
-    // === Selection / interaction ===
-    const juce::Colour selectedGlow     { 0xccffffff };
-    const juce::Colour hoverGlow        { 0x40ffffff };
-
-    // === Piano roll ===
-    const juce::Colour gridLine         { 0xff1e1e35 };
-    const juce::Colour gridLineBeat     { 0xff2a2a4d };
-    const juce::Colour gridLineOctave   { 0xff3a3a6d };
-    const juce::Colour blackKeyBg       { 0xff121225 };
-    const juce::Colour pianoKeySidebar  { 0xff1a1a30 };
-    const juce::Colour playheadColour   { 0xffff4466 };
-
-    inline juce::Colour getNoteColour (int midiNote)
-    {
-        return noteChromatic[midiNote % 12];
-    }
 
     inline juce::Colour getNoteColour (int midiNote, float confidence)
     {
-        auto base = noteChromatic[midiNote % 12];
-        float brightness = 0.6f + confidence * 0.4f;
-        return base.withMultipliedBrightness (brightness);
+        return noteChromatic[midiNote % 12].withMultipliedBrightness (0.7f + confidence * 0.3f);
     }
 }
 
+// The look of the Advanced plugins (fonts, buttons, menus and knobs)
 class InKeyLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     InKeyLookAndFeel();
-    ~InKeyLookAndFeel() override = default;
 
-    juce::Typeface::Ptr getTypefaceForFont (const juce::Font& font) override;
+    // A button that shows a coloured symbol in front of its text
+    enum class Icon { none, record, play, stop };
+    static void setIcon (juce::Button&, Icon);
 
-    void drawButtonBackground (juce::Graphics&, juce::Button&,
-                               const juce::Colour& backgroundColour,
-                               bool shouldDrawButtonAsHighlighted,
-                               bool shouldDrawButtonAsDown) override;
+    // The backdrop of the bars at the top and the bottom of the window
+    static void drawBar (juce::Graphics&, juce::Rectangle<float> area);
+    // A group of controls with its name in the top left corner
+    static constexpr int kGroupTitleHeight = 20;
+    static void drawGroup (juce::Graphics&, juce::Rectangle<float> area, const juce::String& title);
 
-    void drawButtonText (juce::Graphics&, juce::TextButton&,
-                         bool shouldDrawButtonAsHighlighted,
-                         bool shouldDrawButtonAsDown) override;
+    juce::Font getComboBoxFont (juce::ComboBox&) override;
+    juce::Font getPopupMenuFont() override          { return pfs::Fonts::getBody (12.0f); }
+    juce::Font getAlertWindowTitleFont() override   { return pfs::Fonts::getBold (14.0f); }
+    juce::Font getAlertWindowMessageFont() override { return pfs::Fonts::getBody (12.0f); }
+    juce::Font getAlertWindowFont() override        { return pfs::Fonts::getBody (12.0f); }
+    juce::Font getLabelFont (juce::Label&) override;
 
+    juce::Rectangle<int> getTooltipBounds (const juce::String&, juce::Point<int> screenPos, juce::Rectangle<int> parentArea) override;
+    void drawTooltip (juce::Graphics&, const juce::String&, int width, int height) override;
+
+    void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
+    void drawComboBox (juce::Graphics&, int width, int height, bool isButtonDown,
+                       int, int, int, int, juce::ComboBox&) override;
+
+    void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&,
+                               bool isHighlighted, bool isDown) override;
+    void drawButtonText (juce::Graphics&, juce::TextButton&, bool isHighlighted, bool isDown) override;
+
+    void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height,
+                           float sliderPos, float startAngle, float endAngle, juce::Slider&) override;
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height,
                            float sliderPos, float minSliderPos, float maxSliderPos,
-                           const juce::Slider::SliderStyle, juce::Slider&) override;
-
-    void drawComboBox (juce::Graphics&, int width, int height, bool isButtonDown,
-                       int buttonX, int buttonY, int buttonW, int buttonH,
-                       juce::ComboBox&) override;
-
-    void drawLabel (juce::Graphics&, juce::Label&) override;
-
-    void drawTooltip (juce::Graphics&, const juce::String& text,
-                      int width, int height) override;
-
-    void drawPopupMenuBackground (juce::Graphics&, int width, int height) override;
-
-    void drawPopupMenuItem (juce::Graphics&, const juce::Rectangle<int>& area,
-                            bool isSeparator, bool isActive, bool isHighlighted,
-                            bool isTicked, bool hasSubMenu,
-                            const juce::String& text, const juce::String& shortcutKeyText,
-                            const juce::Drawable* icon, const juce::Colour* textColour) override;
-
-    static void drawGlassPanel (juce::Graphics& g, juce::Rectangle<float> area,
-                                float cornerRadius = 8.0f,
-                                bool hasTopHighlight = true);
-
-private:
-    juce::Typeface::Ptr interRegular;
-    juce::Typeface::Ptr interBold;
+                           juce::Slider::SliderStyle, juce::Slider&) override;
 };

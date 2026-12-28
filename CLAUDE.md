@@ -12,6 +12,7 @@ InKey is a Melodyne-style VST3 plugin for graphical vocal pitch correction and m
 
 ```bash
 # JUCE 8.0.18 and Rubber Band v3.3.0 are fetched by CMake (FetchContent).
+git submodule update --init          # ThirdParty/pfs-core
 # An existing checkout at ThirdParty/JUCE is used instead of fetching, if present.
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
@@ -46,7 +47,8 @@ cmake -B build -DENABLE_ARA=ON
 - **Rubber Band v3.3.0** (GPL): Pitch shifting, time stretching, formant preservation (offline mode with `study()` then `process()`)
 - **Standalone YIN**: Pitch detection (implemented in `Source/Analysis/PitchDetector.h/cpp`)
 - **Standalone MFCC**: Feature extraction using JUCE FFT (implemented in `Source/Alignment/MFCCExtractor.h/cpp`)
-- **C++17**, CMake 3.22+
+- **pfs-core** (submodule `ThirdParty/pfs-core`): fonts, window and text scaling shared with the Advanced plugins
+- **C++20**, CMake 3.25+
 
 ## Code Organization
 
@@ -58,7 +60,7 @@ Source code is in `Source/` with these subdirectories:
 - `Alignment/` — DTWAligner, MFCCExtractor
 - `Editing/` — EditActions (undo/redo), QuantizationEngine
 - `Presets/` — PresetData, PresetManager (files, import, export), FactoryPresets (starters; they leave key, scale, tempo and tuning alone)
-- `UI/` — PianoRollComponent, WaveformComponent, PitchCurveComponent, PropertiesPanel, DetectionSettingsDialog, InKeyLookAndFeel
+- `UI/` — PianoRollComponent, WaveformComponent, PitchCurveComponent, PropertiesPanel, PresetPanel, DetectionSettingsDialog, Knob, InKeyLookAndFeel (the look and palette of the Advanced plugins; use `InKeyColours` and `pfs::Fonts`, no colours or fonts of your own)
 
 ## Important Constraints
 

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.25)
 
 # Deployment target / architectures must be set before project() so they
 # propagate to every sub-build (JUCE, Rubber Band, Catch2).
@@ -9,7 +9,7 @@ endif()
 
 project(InKey VERSION 0.1.0)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # ============================================================
@@ -43,6 +43,12 @@ else()
     )
     FetchContent_MakeAvailable(JUCE)
 endif()
+
+# Shared look, fonts and window scaling of the Advanced plugins (submodule)
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/pfs-core/CMakeLists.txt")
+    message(FATAL_ERROR "ThirdParty/pfs-core is missing. Run: git submodule update --init")
+endif()
+add_subdirectory(ThirdParty/pfs-core)
 
 # ARA SDK 2.3.0 (optional)
 if(ENABLE_ARA)
@@ -102,13 +108,6 @@ endif()
 if(APPLE)
     target_link_libraries(rubberband PRIVATE "-framework Accelerate")
 endif()
-
-# Embed font resources as binary data
-juce_add_binary_data(InKeyBinaryData
-    SOURCES
-        Resources/Fonts/Inter-Regular.ttf
-        Resources/Fonts/Inter-Bold.ttf
-)
 
 if(ENABLE_ARA)
     set(INKEY_IS_ARA_EFFECT TRUE)
@@ -188,7 +187,8 @@ target_link_libraries(InKey
         juce::juce_audio_formats
         juce::juce_dsp
         rubberband
-        InKeyBinaryData
+        pfs_core
+        pfs_core_fonts
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

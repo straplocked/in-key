@@ -8,7 +8,7 @@
 #include "../Presets/PresetManager.h"
 #include "../Presets/PresetData.h"
 
-// Preset list, Save, and a menu for everything else one does with presets
+// Preset list with arrows to step through it, and a menu for everything else
 class PresetPanel : public juce::Component
 {
 public:
@@ -27,6 +27,7 @@ public:
 
 private:
     void loadPreset();
+    void step (int direction);
     void save();
     void saveAs();
     void showMenu();
@@ -47,8 +48,9 @@ private:
 
     PresetManager& presetManager;
     juce::ComboBox presetSelector;
-    juce::TextButton saveButton;
-    juce::TextButton menuButton;
+    juce::TextButton previousButton { juce::String::charToString (0x25C0) };
+    juce::TextButton nextButton { juce::String::charToString (0x25B6) };
+    juce::TextButton menuButton { juce::String::charToString (0x2913) };
     std::unique_ptr<juce::FileChooser> chooser;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetPanel)

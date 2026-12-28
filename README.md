@@ -34,14 +34,14 @@ segmented onto the piano roll with its vibrato contour.*
 - **Keyboard shortcuts** — Space (play/stop), R (capture), Q (quantize), T (time quantize), F (zoom-to-fit)
 - **DAW transport sync** — playhead follows DAW position, captures align to DAW timeline
 - **State persistence** — all takes, edits, and audio survive DAW project save/reload
-- **Resizable window** (700x500 to 1800x1200)
+- **Resizable window** (960x540 and up), with larger text and controls (up to 200 %) in the View menu
 
 ## Getting Started
 
 ### Prerequisites
 
-- **CMake 3.22+**
-- **C++17 compiler**
+- **CMake 3.25+**
+- **C++20 compiler**
 - **Git**
 - macOS: Xcode Command Line Tools (`xcode-select --install`) or full Xcode
 - Windows: Visual Studio 2019+ (Community edition is free)
@@ -50,7 +50,7 @@ segmented onto the piano roll with its vibrato contour.*
 
 ```bash
 # Clone the repository
-git clone https://github.com/straplocked/in-key.git
+git clone --recurse-submodules https://github.com/straplocked/in-key.git
 cd in-key
 
 # Clone dependencies into ThirdParty/
@@ -118,7 +118,8 @@ in-key/
 │
 ├── Tests/                         # Catch2 unit tests (118 tests)
 │
-└── ThirdParty/                    # External libraries (not committed)
+└── ThirdParty/                    # External libraries (only pfs-core is part of the repository)
+    ├── pfs-core/                  # Look, fonts and scaling shared with the Advanced plugins (submodule)
     ├── JUCE/
     └── rubberband/
 ```
@@ -144,7 +145,7 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
 
 GPL-3.0 — See [LICENSE](LICENSE) for the full text.
 
-**Dependencies:** JUCE (GPL-3.0), Rubber Band (GPL-2.0), Inter font (SIL OFL 1.1)
+**Dependencies:** JUCE (GPL-3.0), Rubber Band (GPL-2.0), [pfs-core](https://github.com/straplocked/pfs-core) (GPL-3.0), the fonts Space Grotesk, JetBrains Mono and Audiowide (SIL OFL 1.1)
 
 ## Acknowledgments
 
