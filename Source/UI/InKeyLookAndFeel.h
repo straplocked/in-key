@@ -90,6 +90,9 @@ public:
     juce::Font getAlertWindowFont() override        { return pfs::Fonts::getBody (12.0f); }
     juce::Font getLabelFont (juce::Label&) override;
 
+    juce::Rectangle<int> getTooltipBounds (const juce::String&, juce::Point<int> screenPos, juce::Rectangle<int> parentArea) override;
+    void drawTooltip (juce::Graphics&, const juce::String&, int width, int height) override;
+
     void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
     void drawComboBox (juce::Graphics&, int width, int height, bool isButtonDown,
                        int, int, int, int, juce::ComboBox&) override;

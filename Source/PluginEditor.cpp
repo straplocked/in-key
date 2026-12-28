@@ -614,6 +614,7 @@ void InKeyEditor::layoutContent()
 void InKeyEditor::showViewMenu()
 {
     juce::PopupMenu menu;
+    menu.setLookAndFeel (&getLookAndFeel());
     addViewItems (menu, { { "Small", 960, 600 }, { "Medium", 1060, 700 }, { "Large", 1440, 900 } });
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&viewButton).withDeletionCheck (*this));
 }

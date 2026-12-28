@@ -200,6 +200,7 @@ void PresetPanel::showMenu()
     const bool isOwn = selected.isNotEmpty();
 
     juce::PopupMenu menu;
+    menu.setLookAndFeel (&getLookAndFeel());
     const juce::Component::SafePointer<PresetPanel> safe (this);
     const auto add = [&] (const juce::String& text, bool enabled, std::function<void (PresetPanel&)> action)
     {
@@ -280,6 +281,7 @@ void PresetPanel::askForName (const juce::String& title, const juce::String& but
                               std::function<void (const juce::String&)> done)
 {
     auto* aw = new juce::AlertWindow (title, "Enter a name for the preset:", juce::MessageBoxIconType::NoIcon, this);
+    aw->setLookAndFeel (&getLookAndFeel());
     aw->addTextEditor ("presetName", suggestion, "Name:");
     aw->addButton (button, 1, juce::KeyPress (juce::KeyPress::returnKey));
     aw->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
@@ -295,11 +297,15 @@ void PresetPanel::askForName (const juce::String& title, const juce::String& but
 
 void PresetPanel::confirm (const juce::String& title, const juce::String& text, const juce::String& button, std::function<void()> yes)
 {
-    juce::AlertWindow::showAsync (juce::MessageBoxOptions().withTitle (title).withMessage (text).withButton (button).withButton ("Cancel")
-                                      .withAssociatedComponent (this),
+    auto* aw = new juce::AlertWindow (title, text, juce::MessageBoxIconType::NoIcon, this);
+    aw->setLookAndFeel (&getLookAndFeel());
+    aw->addButton (button, 1, juce::KeyPress (juce::KeyPress::returnKey));
+    aw->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    aw->enterModalState (true, juce::ModalCallbackFunction::create (
         [safe = juce::Component::SafePointer<PresetPanel> (this), yes = std::move (yes)] (int result)
         {
             if (safe != nullptr && result == 1)
                 yes();
-        });
+        }), true);
 }

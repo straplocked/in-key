@@ -487,6 +487,7 @@ void PianoRollComponent::mouseDown (const juce::MouseEvent& event)
         }
 
         juce::PopupMenu menu;
+        menu.setLookAndFeel (&getLookAndFeel());
         menu.addItem (1, "Select All", true);
         menu.addSeparator();
         menu.addItem (2, "Quantize Selected", ! selectedNoteIds.empty());

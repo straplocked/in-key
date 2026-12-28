@@ -123,6 +123,37 @@ void InKeyLookAndFeel::drawGroup (juce::Graphics& g, juce::Rectangle<float> area
 }
 
 //==============================================================================
+// JUCE sets tooltips in the font of the default look, which is not this one
+static juce::TextLayout layoutTooltip (const juce::String& text)
+{
+    juce::AttributedString s;
+    s.setJustification (juce::Justification::centred);
+    s.append (text, pfs::Fonts::getBody (11.0f), InKeyColours::textBright);
+    juce::TextLayout layout;
+    layout.createLayout (s, 320.0f);
+    return layout;
+}
+
+juce::Rectangle<int> InKeyLookAndFeel::getTooltipBounds (const juce::String& text, juce::Point<int> pos, juce::Rectangle<int> parentArea)
+{
+    const auto layout = layoutTooltip (text);
+    const int w = juce::roundToInt (std::ceil (layout.getWidth())) + 16, h = juce::roundToInt (std::ceil (layout.getHeight())) + 10;
+    return juce::Rectangle<int> (pos.x > parentArea.getCentreX() ? pos.x - (w + 12) : pos.x + 24,
+                                 pos.y > parentArea.getCentreY() ? pos.y - (h + 6) : pos.y + 6, w, h)
+        .constrainedWithin (parentArea);
+}
+
+void InKeyLookAndFeel::drawTooltip (juce::Graphics& g, const juce::String& text, int width, int height)
+{
+    const auto bounds = juce::Rectangle<int> (width, height).toFloat();
+    g.setColour (InKeyColours::panelTop);
+    g.fillRoundedRectangle (bounds, kCorner);
+    g.setColour (InKeyColours::gridLineOctave);
+    g.drawRoundedRectangle (bounds.reduced (0.5f), kCorner, 1.0f);
+    layoutTooltip (text).draw (g, bounds.withSizeKeepingCentre (320.0f, bounds.getHeight() - 10.0f));
+}
+
+//==============================================================================
 // Shrinks only as far as needed for the longest item to fit
 juce::Font InKeyLookAndFeel::getComboBoxFont (juce::ComboBox& box)
 {
