@@ -83,15 +83,14 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Inter Font
+## Fonts
 
-- **Website**: https://rsms.me/inter/
-- **License**: SIL Open Font License 1.1
-- **Used for**: UI typography (`Resources/Fonts/Inter-Regular.ttf`, `Inter-Bold.ttf`, embedded in the plugin)
+Space Grotesk, JetBrains Mono and Audiowide are embedded in the plugin for its
+text. They come with the `ThirdParty/pfs-core` submodule (`fonts/`, with the
+licence texts).
 
-```
-Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
-
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is available with a FAQ at: https://scripts.sil.org/OFL
-```
+- **License**: SIL Open Font License 1.1 (https://scripts.sil.org/OFL)
+- **Copyright**: 2020 The Space Grotesk Project Authors
+  (https://github.com/floriankarsten/space-grotesk), 2020 The JetBrains Mono
+  Project Authors (https://github.com/JetBrains/JetBrainsMono), 2012 Brian J.
+  Bonislawsky DBA Astigmatic (Audiowide)

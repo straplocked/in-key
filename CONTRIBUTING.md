@@ -31,7 +31,7 @@ Open a [GitHub Issue](https://github.com/straplocked/in-key/issues) and describe
 
 ## Code Conventions
 
-- **C++17** standard
+- **C++20** standard
 - Follow existing patterns in the codebase — JUCE idioms, naming conventions, file organization
 - Audio thread code must be lock-free: no allocation, no mutexes, no I/O in `processBlock()`
 - New features should include tests where practical (see `Tests/` for examples using Catch2)

@@ -35,7 +35,7 @@ void PitchCurveComponent::paint (juce::Graphics& g)
     float height = bounds.getHeight();
 
     // Draw pitch reference lines (C notes)
-    g.setColour (InKeyColours::glassBorder.withAlpha (0.12f));
+    g.setColour (InKeyColours::axisText.withAlpha (0.35f));
     float cFreqs[] = { 130.81f, 261.63f, 523.25f }; // C3, C4, C5
     const char* cLabels[] = { "C3", "C4", "C5" };
 
@@ -45,7 +45,7 @@ void PitchCurveComponent::paint (juce::Graphics& g)
         if (y >= 0.0f && y <= height)
         {
             g.drawHorizontalLine (static_cast<int> (bounds.getY() + y), bounds.getX(), bounds.getRight());
-            g.setFont (juce::Font (10.0f));
+            g.setFont (pfs::Fonts::getBody (10.0f));
             g.drawText (cLabels[i],
                         juce::Rectangle<float> (bounds.getX() + 2.0f, bounds.getY() + y - 12.0f,
                                                  30.0f, 12.0f),

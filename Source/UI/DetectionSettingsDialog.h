@@ -4,51 +4,48 @@
 
 #pragma once
 
-#include <juce_gui_basics/juce_gui_basics.h>
+#include "InKeyLookAndFeel.h"
 #include "../Analysis/PitchDetector.h"
 #include "../Analysis/NoteSegmenter.h"
 
+// Settings for finding notes. Opens on top of the piano roll, inside the
+// plugin window.
 class DetectionSettingsDialog : public juce::Component
 {
 public:
-    DetectionSettingsDialog (PitchDetector::Settings pitchSettings,
-                              NoteSegmenter::Settings segSettings)
+    static constexpr int kWidth = 380, kHeight = 262;
+
+    DetectionSettingsDialog()
     {
-        setSize (340, 280);
+        addSlider (yinThresholdSlider, yinThresholdLabel, "YIN threshold", 0.05, 0.5, 0.01, 2);
+        addSlider (minFreqSlider, minFreqLabel, "Lowest pitch", 40.0, 200.0, 1.0, 0, " Hz");
+        addSlider (maxFreqSlider, maxFreqLabel, "Highest pitch", 400.0, 1200.0, 10.0, 0, " Hz");
+        addSlider (confidenceSlider, confidenceLabel, "Confidence", 0.1, 0.8, 0.05, 2);
+        addSlider (minDurationSlider, minDurationLabel, "Shortest note", 10.0, 200.0, 5.0, 0, " ms");
 
-        titleLabel.setText ("Detection Settings", juce::dontSendNotification);
-        titleLabel.setFont (juce::Font (16.0f).boldened());
-        titleLabel.setJustificationType (juce::Justification::centred);
-        addAndMakeVisible (titleLabel);
-
-        // YIN threshold
-        addSlider (yinThresholdSlider, yinThresholdLabel, "YIN Threshold",
-                   0.05, 0.5, 0.01, pitchSettings.threshold);
-
-        // Min frequency
-        addSlider (minFreqSlider, minFreqLabel, "Min Freq (Hz)",
-                   40.0, 200.0, 1.0, pitchSettings.minFrequency);
-
-        // Max frequency
-        addSlider (maxFreqSlider, maxFreqLabel, "Max Freq (Hz)",
-                   400.0, 1200.0, 10.0, pitchSettings.maxFrequency);
-
-        // Confidence threshold
-        addSlider (confidenceSlider, confidenceLabel, "Confidence",
-                   0.1, 0.8, 0.05, segSettings.confidenceThreshold);
-
-        // Min note duration
-        addSlider (minDurationSlider, minDurationLabel, "Min Duration (ms)",
-                   10.0, 200.0, 5.0, segSettings.minNoteDuration * 1000.0);
-
-        // Re-analyze button
         reanalyzeButton.setButtonText ("Re-analyze");
+        reanalyzeButton.setTooltip ("Find the notes again with these settings. Edits of this take are lost.");
         reanalyzeButton.onClick = [this]()
         {
             if (onReanalyze)
                 onReanalyze (getPitchSettings(), getSegmenterSettings());
         };
         addAndMakeVisible (reanalyzeButton);
+
+        closeButton.setButtonText ("Close");
+        closeButton.onClick = [this]() { setVisible (false); };
+        addAndMakeVisible (closeButton);
+    }
+
+    void open (const PitchDetector::Settings& pitch, const NoteSegmenter::Settings& segments)
+    {
+        yinThresholdSlider.setValue (pitch.threshold, juce::dontSendNotification);
+        minFreqSlider.setValue (pitch.minFrequency, juce::dontSendNotification);
+        maxFreqSlider.setValue (pitch.maxFrequency, juce::dontSendNotification);
+        confidenceSlider.setValue (segments.confidenceThreshold, juce::dontSendNotification);
+        minDurationSlider.setValue (segments.minNoteDuration * 1000.0, juce::dontSendNotification);
+        setVisible (true);
+        toFront (true);
     }
 
     PitchDetector::Settings getPitchSettings() const
@@ -72,53 +69,58 @@ public:
 
     void resized() override
     {
-        auto area = getLocalBounds().reduced (12);
-        titleLabel.setBounds (area.removeFromTop (28));
-        area.removeFromTop (4);
+        auto area = getLocalBounds().reduced (16, 12);
+        area.removeFromTop (32);
 
-        auto addRow = [&] (juce::Label& label, juce::Slider& slider)
+        for (auto [label, slider] : { std::pair (&yinThresholdLabel, &yinThresholdSlider),
+                                      std::pair (&minFreqLabel, &minFreqSlider),
+                                      std::pair (&maxFreqLabel, &maxFreqSlider),
+                                      std::pair (&confidenceLabel, &confidenceSlider),
+                                      std::pair (&minDurationLabel, &minDurationSlider) })
         {
-            auto row = area.removeFromTop (34);
-            label.setBounds (row.removeFromLeft (120));
-            slider.setBounds (row);
-            area.removeFromTop (2);
-        };
+            auto row = area.removeFromTop (32);
+            label->setBounds (row.removeFromLeft (104));
+            slider->setBounds (row);
+        }
 
-        addRow (yinThresholdLabel, yinThresholdSlider);
-        addRow (minFreqLabel, minFreqSlider);
-        addRow (maxFreqLabel, maxFreqSlider);
-        addRow (confidenceLabel, confidenceSlider);
-        addRow (minDurationLabel, minDurationSlider);
-
-        area.removeFromTop (6);
-        reanalyzeButton.setBounds (area.removeFromTop (30).reduced (40, 0));
+        auto buttons = area.removeFromBottom (26);
+        closeButton.setBounds (buttons.removeFromRight (72));
+        buttons.removeFromRight (8);
+        reanalyzeButton.setBounds (buttons.removeFromRight (104));
     }
 
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (juce::Colour (0xff2a2a3a));
-        g.setColour (juce::Colour (0xff555577));
-        g.drawRect (getLocalBounds(), 1);
+        const auto bounds = getLocalBounds().toFloat();
+        g.fillAll (InKeyColours::panelTop);
+        g.setColour (InKeyColours::gridLineOctave);
+        g.drawRect (bounds, 1.0f);
+        g.setColour (InKeyColours::accent);
+        g.fillRect (bounds.withHeight (2.0f));
+
+        g.setColour (InKeyColours::textBright);
+        g.setFont (pfs::Fonts::getBold (13.0f));
+        g.drawText ("Note detection", bounds.reduced (16.0f, 12.0f).withHeight (22.0f), juce::Justification::centredLeft);
     }
 
 private:
-    void addSlider (juce::Slider& slider, juce::Label& label,
-                    const juce::String& name, double min, double max,
-                    double step, double value)
+    void addSlider (juce::Slider& slider, juce::Label& label, const juce::String& name,
+                    double min, double max, double step, int decimals, const juce::String& suffix = {})
     {
         label.setText (name, juce::dontSendNotification);
-        label.setFont (juce::Font (12.0f));
-        label.setJustificationType (juce::Justification::centredRight);
+        label.setFont (pfs::Fonts::getBody (11.0f));
+        label.setColour (juce::Label::textColourId, InKeyColours::textDim);
+        label.setBorderSize ({});
         addAndMakeVisible (label);
 
-        slider.setRange (min, max, step);
-        slider.setValue (value, juce::dontSendNotification);
         slider.setSliderStyle (juce::Slider::LinearHorizontal);
-        slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 50, 20);
+        slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 64, 20);
+        slider.setRange (min, max, step);
+        slider.textFromValueFunction = [decimals, suffix] (double value) { return pfs::ValueText::fixed (value, decimals) + suffix; };
+        slider.updateText();
         addAndMakeVisible (slider);
     }
 
-    juce::Label titleLabel;
     juce::Slider yinThresholdSlider;
     juce::Slider minFreqSlider;
     juce::Slider maxFreqSlider;
@@ -130,6 +132,7 @@ private:
     juce::Label confidenceLabel;
     juce::Label minDurationLabel;
     juce::TextButton reanalyzeButton;
+    juce::TextButton closeButton;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DetectionSettingsDialog)
 };

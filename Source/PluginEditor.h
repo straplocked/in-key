@@ -18,7 +18,7 @@
 #include "Presets/PresetData.h"
 #include "UI/PresetPanel.h"
 
-class InKeyEditor : public juce::AudioProcessorEditor,
+class InKeyEditor : public pfs::ScaledEditor,
                     public juce::FileDragAndDropTarget,
                     private juce::Timer,
                     private PitchAnalyzer::Listener,
@@ -31,8 +31,6 @@ public:
     explicit InKeyEditor (InKeyProcessor&);
     ~InKeyEditor() override;
 
-    void paint (juce::Graphics&) override;
-    void resized() override;
     bool keyPressed (const juce::KeyPress& key) override;
 
     // Preset files dropped anywhere on the plugin are imported
@@ -40,7 +38,18 @@ public:
     void filesDropped (const juce::StringArray& files, int, int) override { presetPanel.importFiles (files); }
 
 private:
+    // pfs::ScaledEditor
+    void paintContent (juce::Graphics&) override;
+    void layoutContent() override;
+
     void timerCallback() override;
+
+    // Every control keeps its place; those that do nothing at the moment are dimmed
+    void updateControls();
+    // Shows a message in place of the status for a few seconds
+    void showMessage (const juce::String& text);
+    void showDetectionSettings();
+    void showViewMenu();
 
     // PitchAnalyzer::Listener
     void analysisComplete() override;
@@ -80,8 +89,9 @@ private:
 
     juce::TextButton captureButton;
     juce::TextButton playButton;
-    juce::TextButton undoButton;
-    juce::TextButton redoButton;
+    juce::TextButton undoButton { juce::String::charToString (0x21A9) };
+    juce::TextButton redoButton { juce::String::charToString (0x21AA) };
+    juce::TextButton viewButton;
     juce::TextButton quantizeButton;
     juce::TextButton correctPitchButton;
     juce::TextButton levelButton;
@@ -94,15 +104,15 @@ private:
     juce::ComboBox takeSelector;
     juce::ComboBox scaleRootSelector;
     juce::ComboBox scaleTypeSelector;
-    juce::Slider quantizeStrengthSlider;
+    Knob quantizeStrengthSlider;
     juce::Slider tuningSlider;
     juce::Label tuningLabel;
+    juce::Label keyLabel;
     juce::Label statusLabel;
 
     // Time quantization controls
     juce::TextButton timeQuantizeButton;
-    juce::Slider bpmSlider;
-    juce::Label bpmLabel;
+    Knob bpmSlider;
     juce::ComboBox subdivisionSelector;
 
     // Custom scale toggle buttons (one per pitch class)
@@ -113,10 +123,15 @@ private:
     PianoRollComponent pianoRollComponent;
     PropertiesPanel propertiesPanel;
     PresetPanel presetPanel;
+    DetectionSettingsDialog detectionSettings;
 
     bool showPianoRoll = false;
+    juce::uint32 messageEnd = 0;
 
-    juce::TooltipWindow tooltipWindow { this };
+    // Laid out in layoutContent(), drawn in paintContent()
+    juce::Rectangle<int> headerArea, toolbarArea, tuneArea, timeArea, footerArea;
+
+    juce::TooltipWindow tooltipWindow { &content };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (InKeyEditor)
 };

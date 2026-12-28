@@ -6,6 +6,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../Data/NoteData.h"
+#include "Knob.h"
 #include <vector>
 
 class PropertiesPanel : public juce::Component,
@@ -46,22 +47,16 @@ private:
 
     juce::Label noteLabel;
     juce::TextEditor pitchInputField;
-    juce::Slider pitchShiftSlider;
-    juce::Slider formantShiftSlider;
-    juce::Slider gainSlider;
-    juce::Slider vibratoSlider;
-    juce::Slider driftSlider;
-    juce::Slider sibilantGainSlider;
-    juce::Slider fadeInSlider;
-    juce::Slider fadeOutSlider;
-    juce::Label pitchLabel;
-    juce::Label formantLabel;
-    juce::Label gainLabel;
-    juce::Label vibratoLabel;
-    juce::Label driftLabel;
-    juce::Label sibilantGainLabel;
-    juce::Label fadeInLabel;
-    juce::Label fadeOutLabel;
+    Knob pitchShiftSlider;
+    Knob formantShiftSlider;
+    Knob gainSlider;
+    Knob vibratoSlider;
+    Knob driftSlider;
+    Knob sibilantGainSlider;
+    Knob fadeInSlider;
+    Knob fadeOutSlider;
+    Knob* const knobs[8] { &pitchShiftSlider, &formantShiftSlider, &gainSlider, &vibratoSlider,
+                           &driftSlider, &sibilantGainSlider, &fadeInSlider, &fadeOutSlider };
 
     int currentNoteId = -1;
     int currentMidiNote = 60;

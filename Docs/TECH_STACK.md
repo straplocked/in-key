@@ -267,8 +267,8 @@ target_link_libraries(VocalEditor PRIVATE rubberband)
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| C++ Standard | C++17 | Required by JUCE 8 |
-| CMake | 3.22+ | For FetchContent and JUCE CMake API |
+| C++ Standard | C++20 | Required by pfs-core |
+| CMake | 3.25+ | For FetchContent and JUCE CMake API |
 | Xcode | 14+ | macOS builds |
 | Visual Studio | 2019+ | Windows builds |
 | macOS SDK | 11.0+ | Minimum deployment target |
